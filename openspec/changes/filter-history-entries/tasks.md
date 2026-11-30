@@ -2,7 +2,7 @@
 
 ## 1. 絞り込みの解釈と問い合わせ
 
-- [ ] 1.1 `groupProjectsByClient` を `components/projects/ProjectPicker.tsx` から `lib/projects/group.ts` に移し、`ProjectPicker` からはそこを import する。振る舞いは変えない（design「絞り込みの解釈」）
+- [x] 1.1 `groupProjectsByClient` を `components/projects/ProjectPicker.tsx` から `lib/projects/group.ts` に移し、`ProjectPicker` からはそこを import する。振る舞いは変えない（design「絞り込みの解釈」）
   - コミット: プロジェクトのクライアントごとのまとめ方を lib に移す
 - [ ] 1.2 `lib/time-entries/filter.ts` に次を作る（design「URL のクエリ」「絞り込みの解釈」）
   - 型 `EntryFilter`
