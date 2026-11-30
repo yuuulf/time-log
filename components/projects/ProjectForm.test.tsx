@@ -13,6 +13,10 @@ vi.mock("next/navigation", () => ({ useRouter: () => router }));
 
 const { createProjectAction } = await import("@/lib/projects/actions");
 const t = messages.projects;
+const clients = [
+  { id: 1, name: "A 社" },
+  { id: 2, name: "B 社" },
+];
 
 beforeEach(() => {
   vi.mocked(createProjectAction).mockReset().mockResolvedValue({ ok: true });
@@ -27,7 +31,7 @@ const radio = (color: (typeof PROJECT_COLORS)[number]) =>
 
 describe("登録", () => {
   test("一覧へ戻るリンク・見出し・項目・「作成」を並べ、「作成」は右端に置く", () => {
-    render(<ProjectForm />);
+    render(<ProjectForm clients={clients} />);
 
     expect(
       screen
@@ -49,8 +53,58 @@ describe("登録", () => {
     ).toBeTruthy();
   });
 
+  test("クライアントは最初「クライアントなし」で、選択肢は「クライアントなし」と渡したクライアント", () => {
+    render(<ProjectForm clients={clients} />);
+
+    fireEvent.click(
+      screen.getByRole("button", { name: t.clientButton(t.noClient) }),
+    );
+    expect(screen.getAllByRole("option").map((o) => o.textContent)).toEqual([
+      t.noClient,
+      "A 社",
+      "B 社",
+    ]);
+  });
+
+  test("クライアントを選ばずに作成すると、空のクライアントを送る", async () => {
+    render(<ProjectForm clients={clients} />);
+    fireEvent.change(input(t.name), { target: { value: "社内ツール" } });
+
+    fireEvent.click(
+      screen.getByRole("button", { name: t.actions.createSubmit }),
+    );
+
+    await vi.waitFor(() => expect(createProjectAction).toHaveBeenCalledOnce());
+    const [, formData] = vi.mocked(createProjectAction).mock.calls[0];
+    expect(formData.get("clientId")).toBe("");
+  });
+
+  test("選んだクライアントが見つからなければ理由を表示し、選んだ値を残す", async () => {
+    vi.mocked(createProjectAction).mockResolvedValue({
+      errors: { clientId: t.errors.clientUnavailable },
+    });
+    render(<ProjectForm clients={clients} />);
+    fireEvent.change(input(t.name), { target: { value: "A 社サイト改修" } });
+    fireEvent.click(
+      screen.getByRole("button", { name: t.clientButton(t.noClient) }),
+    );
+    fireEvent.click(screen.getByRole("option", { name: "A 社" }));
+
+    fireEvent.click(
+      screen.getByRole("button", { name: t.actions.createSubmit }),
+    );
+
+    expect(await screen.findByText(t.errors.clientUnavailable)).toBeDefined();
+    expect(
+      screen
+        .getByRole("button", { name: t.clientButton("A 社") })
+        .getAttribute("aria-invalid"),
+    ).toBe("true");
+    expect(router.push).not.toHaveBeenCalled();
+  });
+
   test("色の選択肢は 10 個で、最初は先頭の色を選んでいる", () => {
-    render(<ProjectForm />);
+    render(<ProjectForm clients={clients} />);
 
     const group = screen.getByRole("group", { name: t.color });
     expect(group.querySelectorAll("input[type=radio]")).toHaveLength(10);
@@ -61,9 +115,12 @@ describe("登録", () => {
   });
 
   test("入力を送り、作成できたら一覧に戻る", async () => {
-    render(<ProjectForm />);
+    render(<ProjectForm clients={clients} />);
     fireEvent.change(input(t.name), { target: { value: "A 社サイト改修" } });
-    fireEvent.change(input(t.clientName), { target: { value: "A 社" } });
+    fireEvent.click(
+      screen.getByRole("button", { name: t.clientButton(t.noClient) }),
+    );
+    fireEvent.click(screen.getByRole("option", { name: "A 社" }));
     fireEvent.change(input(t.description), { target: { value: "説明" } });
     fireEvent.click(radio("blue"));
 
@@ -75,7 +132,7 @@ describe("登録", () => {
     const [, formData] = vi.mocked(createProjectAction).mock.calls[0];
     expect(Object.fromEntries(formData)).toEqual({
       name: "A 社サイト改修",
-      clientName: "A 社",
+      clientId: "1",
       description: "説明",
       color: "blue",
     });
@@ -84,11 +141,36 @@ describe("登録", () => {
     );
   });
 
+  test("作成できたら、次に開いたときに前回の入力が残らないよう欄を初期値に戻す", async () => {
+    render(<ProjectForm clients={clients} />);
+    fireEvent.change(input(t.name), { target: { value: "A 社サイト改修" } });
+    fireEvent.change(input(t.description), { target: { value: "説明" } });
+    fireEvent.click(radio("blue"));
+    fireEvent.click(
+      screen.getByRole("button", { name: t.clientButton(t.noClient) }),
+    );
+    fireEvent.click(screen.getByRole("option", { name: "A 社" }));
+
+    fireEvent.click(
+      screen.getByRole("button", { name: t.actions.createSubmit }),
+    );
+
+    await vi.waitFor(() =>
+      expect(router.push).toHaveBeenCalledWith("/projects"),
+    );
+    expect(input(t.name).value).toBe("");
+    expect(input(t.description).value).toBe("");
+    expect(radio(PROJECT_COLORS[0]).checked).toBe(true);
+    expect(
+      screen.getByRole("button", { name: t.clientButton(t.noClient) }),
+    ).toBeDefined();
+  });
+
   test("入力エラーなら理由を表示し、入力した値を残す", async () => {
     vi.mocked(createProjectAction).mockResolvedValue({
       errors: { name: t.errors.nameTaken },
     });
-    render(<ProjectForm />);
+    render(<ProjectForm clients={clients} />);
     fireEvent.change(input(t.name), { target: { value: "社内ツール" } });
     fireEvent.click(radio("green"));
 
@@ -106,7 +188,7 @@ describe("登録", () => {
 });
 
 test("見出しはほかのページと同じ 20px の太字", () => {
-  render(<ProjectForm />);
+  render(<ProjectForm clients={clients} />);
 
   expect(screen.getByRole("heading", { level: 1 }).className).toContain(
     "text-xl",

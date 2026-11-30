@@ -14,13 +14,14 @@ import {
   ProjectFields,
   type ProjectFieldValues,
 } from "./ProjectFields";
+import type { ProjectClient } from "./types";
 
 const t = messages.projects;
 
 const emptyValues: ProjectFieldValues = {
   name: "",
   color: DEFAULT_PROJECT_COLOR,
-  clientName: "",
+  clientId: "",
   description: "",
 };
 
@@ -28,15 +29,25 @@ const emptyValues: ProjectFieldValues = {
  * プロジェクトの登録画面のフォーム。詳細画面と同じ並びで、「作成」で作成して一覧に戻る。
  * 入力エラーのときは作成せず、入力した値を残す
  */
-export function ProjectForm() {
+export function ProjectForm({
+  clients,
+}: {
+  /** クライアントの選択肢（アーカイブしていないもの、登録順） */
+  clients: ProjectClient[];
+}) {
   const id = useId();
   const router = useRouter();
   const [values, setValues] = useState(emptyValues);
   const [state, action, saving] = useActionState(
     async (prev: ProjectActionState, formData: FormData) => {
       const result = await createProjectAction(prev, formData);
-      // 作成で一覧は読み直されているので、そのまま一覧に戻る
-      if (result.ok) router.push("/projects");
+      if (result.ok) {
+        // ページを移っても登録画面の state は残る（cacheComponents の Activity）ため、
+        // 次に「新規作成」を開いたときに前回の入力が出ないよう初期値に戻す
+        setValues(emptyValues);
+        // 作成で一覧は読み直されているので、そのまま一覧に戻る
+        router.push("/projects");
+      }
       return result;
     },
     {},
@@ -64,6 +75,8 @@ export function ProjectForm() {
         errors={errors}
         onChange={(field, value) => setValues({ ...values, [field]: value })}
         onColorChange={(color) => setValues({ ...values, color })}
+        clients={clients}
+        onClientChange={(clientId) => setValues({ ...values, clientId })}
         named
       />
       {errors.form && (

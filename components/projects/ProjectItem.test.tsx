@@ -17,7 +17,7 @@ const project = {
   id: 3,
   name: "A 社サイト改修",
   color: "blue",
-  clientName: "A 社",
+  client: { id: 7, name: "A 社" },
   description: "2026 年度の改修",
 };
 
@@ -32,7 +32,7 @@ afterEach(() => {
 });
 
 describe("表示", () => {
-  test("色のアイコン・名前・クライアント名を表示し、説明と編集ボタンは出さない", () => {
+  test("色のアイコン・名前・紐づいたクライアントのクライアント名を表示し、説明と編集ボタンは出さない", () => {
     const { container } = render(<ProjectItem project={project} />);
 
     expect(screen.getByText("A 社")).toBeDefined();
@@ -52,9 +52,9 @@ describe("表示", () => {
     expect(link.getAttribute("href")).toBe("/projects/3");
   });
 
-  test("クライアント名が空なら何も表示しない", () => {
+  test("クライアントが紐づいていなければ何も表示しない", () => {
     const { container } = render(
-      <ProjectItem project={{ ...project, clientName: "" }} />,
+      <ProjectItem project={{ ...project, client: null }} />,
     );
 
     expect(container.querySelectorAll("p")).toHaveLength(0);

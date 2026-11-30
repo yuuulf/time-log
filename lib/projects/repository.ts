@@ -1,19 +1,40 @@
-import { asc, count, eq, isNotNull, isNull } from "drizzle-orm";
+import {
+  asc,
+  count,
+  eq,
+  getTableColumns,
+  isNotNull,
+  isNull,
+} from "drizzle-orm";
 import type { Db } from "@/lib/db/client";
-import { projects, timeEntries, type Project } from "@/lib/db/schema";
+import { clients, projects, timeEntries, type Project } from "@/lib/db/schema";
 import type { ProjectInput } from "./validation";
 
+/** 紐づいたクライアント（アーカイブ済みでも返す）を合わせたプロジェクト。クライアントなしなら client は null */
+export type ProjectWithClient = Project & {
+  client: { id: number; name: string } | null;
+};
+
+/** プロジェクトに紐づいたクライアントを合わせて読むクエリ */
+function selectWithClient(db: Db) {
+  return db
+    .select({
+      ...getTableColumns(projects),
+      client: { id: clients.id, name: clients.name },
+    })
+    .from(projects)
+    .leftJoin(clients, eq(projects.clientId, clients.id));
+}
+
 /**
- * プロジェクトを登録した順に返す。archived が false ならアーカイブしていないもの、
+ * プロジェクトを、紐づいたクライアントと合わせて登録した順に返す。archived が false ならアーカイブしていないもの、
  * true ならアーカイブしたものだけを返す（呼ぶ側が意図して選ぶよう、引数は必須）
  */
 export function listProjects(
   db: Db,
   { archived }: { archived: boolean },
-): Project[] {
-  return db
-    .select()
-    .from(projects)
+): ProjectWithClient[] {
+  return selectWithClient(db)
     .where(
       archived ? isNotNull(projects.archivedAt) : isNull(projects.archivedAt),
     )
@@ -41,8 +62,8 @@ export function setProjectArchived(
 }
 
 /** プロジェクトを 1 件返す。なければ undefined */
-export function getProject(db: Db, id: number): Project | undefined {
-  return db.select().from(projects).where(eq(projects.id, id)).get();
+export function getProject(db: Db, id: number): ProjectWithClient | undefined {
+  return selectWithClient(db).where(eq(projects.id, id)).get();
 }
 
 /** 名前が一致するプロジェクトを返す。なければ undefined */

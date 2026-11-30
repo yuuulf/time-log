@@ -16,7 +16,7 @@ import type { ProjectData } from "./types";
 const t = messages.projects;
 
 /**
- * プロジェクト一覧の 1 行。色のアイコン・名前（詳細画面へのリンク）・クライアント名を出す。
+ * プロジェクト一覧の 1 行。色のアイコン・名前（詳細画面へのリンク）・紐づいたクライアントのクライアント名を出す。
  * 編集は詳細画面で行う。「その他の操作」のメニューには、アーカイブ（アーカイブ済みの一覧では解除）と、
  * 確認してからの削除を置く
  */
@@ -24,7 +24,7 @@ export function ProjectItem({
   project,
   archived = false,
 }: {
-  project: Pick<ProjectData, "id" | "name" | "color" | "clientName">;
+  project: Pick<ProjectData, "id" | "name" | "color" | "client">;
   /** アーカイブ済みの一覧の行なら true。メニューが「アーカイブ解除」になる */
   archived?: boolean;
 }) {
@@ -57,9 +57,9 @@ export function ProjectItem({
           >
             {project.name}
           </Link>
-          {project.clientName && (
+          {project.client && (
             <p className="min-w-0 text-sm break-words text-muted">
-              {project.clientName}
+              {project.client.name}
             </p>
           )}
         </div>

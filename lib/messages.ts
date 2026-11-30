@@ -82,8 +82,10 @@ export const messages = {
     listHeading: "プロジェクトの一覧",
     name: "プロジェクト名",
     color: "色",
-    clientName: "クライアント名",
-    clientNamePlaceholder: "クライアント名（省略できます）",
+    client: "クライアント",
+    noClient: "クライアントなし",
+    /** クライアントのプルダウンのボタンの名前（読み上げ用） */
+    clientButton: (name: string) => `クライアント：${name}`,
     description: "説明",
     descriptionPlaceholder: "説明（省略できます）",
     colors: {
@@ -125,12 +127,56 @@ export const messages = {
       nameRequired: "プロジェクト名を入力してください。",
       nameTooLong: "プロジェクト名は100文字以内で入力してください。",
       nameTaken: "同じ名前のプロジェクトがあります。",
-      clientNameTooLong: "クライアント名は100文字以内で入力してください。",
+      clientUnavailable:
+        "選んだクライアントが見つかりません。ページを読み込み直してください。",
       descriptionTooLong: "説明は1000文字以内で入力してください。",
       colorRequired: "色を選んでください。",
       inUse: "記録が紐づいているため、このプロジェクトは削除できません。",
       notFound:
         "プロジェクトが見つかりません。ページを読み込み直してください。",
+    },
+  },
+  clients: {
+    title: "クライアント",
+    formHeading: "クライアントの作成",
+    listHeading: "クライアントの一覧",
+    name: "クライアント名",
+    note: "備考",
+    notePlaceholder: "備考（省略できます）",
+    projects: "紐づいているプロジェクト",
+    noProjects: "紐づいているプロジェクトはありません。",
+    empty: "まだクライアントがありません。「新規作成」から作成できます。",
+    loading: "クライアントを読み込んでいます…",
+    confirmDelete: "このクライアントを削除しますか？",
+    actions: {
+      add: "新規作成",
+      createSubmit: "作成",
+      more: "その他の操作",
+      archive: "アーカイブ",
+      unarchive: "アーカイブ解除",
+      archived: "アーカイブ済み",
+      delete: "削除",
+    },
+    archived: {
+      title: "アーカイブ済みのクライアント",
+      empty: "アーカイブしたクライアントはありません。",
+      loading: "アーカイブ済みのクライアントを読み込んでいます…",
+      notice: "アーカイブ済みのクライアントです。",
+    },
+    detail: {
+      backToList: "クライアントの一覧",
+      loading: "クライアントを読み込んでいます…",
+      notFound: "クライアントが見つかりません。削除された可能性があります。",
+    },
+    errors: {
+      nameRequired: "クライアント名を入力してください。",
+      nameTooLong: "クライアント名は100文字以内で入力してください。",
+      nameTaken: "同じ名前のクライアントがあります。",
+      noteTooLong: "備考は1000文字以内で入力してください。",
+      inUse:
+        "プロジェクトが紐づいているため、このクライアントは削除できません。",
+      notFound:
+        "クライアントが見つかりません。ページを読み込み直してください。",
     },
   },
   history: {

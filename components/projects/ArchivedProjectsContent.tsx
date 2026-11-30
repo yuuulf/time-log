@@ -8,7 +8,7 @@ const t = messages.projects.archived;
 export function ArchivedProjectsContent({
   projects,
 }: {
-  projects: Pick<ProjectData, "id" | "name" | "color" | "clientName">[];
+  projects: Pick<ProjectData, "id" | "name" | "color" | "client">[];
 }) {
   if (projects.length === 0) {
     return <p className="text-sm text-muted">{t.empty}</p>;

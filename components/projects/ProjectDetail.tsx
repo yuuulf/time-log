@@ -19,7 +19,7 @@ import {
   type ProjectFieldValues,
   type ProjectTextField,
 } from "./ProjectFields";
-import type { ProjectData } from "./types";
+import type { ProjectClient, ProjectData } from "./types";
 
 const t = messages.projects;
 
@@ -38,23 +38,31 @@ type TextField = ProjectTextField;
 type Errors = NonNullable<ProjectActionState["errors"]>;
 type TextElement = HTMLInputElement | HTMLTextAreaElement;
 
-const FIELDS: (keyof Values)[] = ["name", "color", "clientName", "description"];
+const FIELDS: (keyof Values)[] = ["name", "color", "clientId", "description"];
 
 function toValues(project: ProjectData): Values {
-  const { name, color, clientName, description } = project;
-  return { name, color, clientName, description };
+  const { name, color, client, description } = project;
+  return {
+    name,
+    color,
+    clientId: client ? String(client.id) : "",
+    description,
+  };
 }
 
 /**
- * プロジェクトの詳細。名前・色・クライアント名・説明をすべて表示し、その場で編集する。
- * 文字の項目は値を変えてフォーカスが外れたとき（名前・クライアント名は Enter でも）に保存し、Escape で元に戻す。
- * 色は選んだときに保存する。入力エラーのときは保存せず、入力した値を残す
+ * プロジェクトの詳細。名前・色・クライアント・説明をすべて表示し、その場で編集する。
+ * 文字の項目は値を変えてフォーカスが外れたとき（名前は Enter でも）に保存し、Escape で元に戻す。
+ * 色とクライアントは選んだときに保存する。入力エラーのときは保存せず、入力した値を残す
  */
 export function ProjectDetail({
   project,
+  clients,
   archived = false,
 }: {
   project: ProjectData;
+  /** クライアントの選択肢（アーカイブしていないもの、登録順） */
+  clients: ProjectClient[];
   /** アーカイブしたプロジェクトなら true。見出しの下にその旨を出す */
   archived?: boolean;
 }) {
@@ -132,6 +140,12 @@ export function ProjectDetail({
     save(next);
   };
 
+  const handleClientChange = (clientId: string) => {
+    const next = { ...values, clientId };
+    setValues(next);
+    save(next);
+  };
+
   const fieldProps = (field: TextField) => ({
     onBlur: () => handleBlur(field),
     onKeyDown: (e: KeyboardEvent<TextElement>) => handleKeyDown(field, e),
@@ -153,6 +167,9 @@ export function ProjectDetail({
           errors={errors}
           onChange={(field, value) => setValues({ ...values, [field]: value })}
           onColorChange={handleColorChange}
+          clients={clients}
+          savedClient={project.client}
+          onClientChange={handleClientChange}
           fieldProps={fieldProps}
         />
         {errors.form && (

@@ -8,7 +8,7 @@ export async function ArchivedProjectsView() {
   // better-sqlite3 は同期 API のため、プリレンダーではなくリクエスト時に読むよう明示する
   await connection();
   const projects = listProjects(getDb(), { archived: true }).map(
-    ({ id, name, color, clientName }) => ({ id, name, color, clientName }),
+    ({ id, name, color, client }) => ({ id, name, color, client }),
   );
   return <ArchivedProjectsContent projects={projects} />;
 }

@@ -1,7 +1,10 @@
 "use server";
 
 import { refresh } from "next/cache";
+import { getClient } from "@/lib/clients/repository";
 import { getDb } from "@/lib/db";
+import type { Db } from "@/lib/db/client";
+import { isForeignKeyViolation, isUniqueViolation } from "@/lib/db/errors";
 import { messages } from "@/lib/messages";
 import {
   createProject,
@@ -19,6 +22,9 @@ export type ProjectActionState = { ok?: boolean; errors?: ProjectFieldErrors };
 const errors = messages.projects.errors;
 const notFound: ProjectActionState = { errors: { form: errors.notFound } };
 const nameTaken: ProjectActionState = { errors: { name: errors.nameTaken } };
+const clientUnavailable: ProjectActionState = {
+  errors: { clientId: errors.clientUnavailable },
+};
 
 /** クライアントから渡された id を確かめる */
 function isValidId(id: unknown): id is number {
@@ -29,30 +35,35 @@ function readInput(formData: FormData) {
   return validateProjectInput({
     name: formData.get("name"),
     color: formData.get("color"),
-    clientName: formData.get("clientName"),
+    clientId: formData.get("clientId"),
     description: formData.get("description"),
   });
 }
 
-/** 名前の一意インデックスに当たったか（確かめてから保存するまでの間に同じ名前が登録された場合） */
-function isUniqueViolation(error: unknown): boolean {
-  for (let e: unknown = error; e instanceof Error; e = e.cause) {
-    if ((e as { code?: unknown }).code === "SQLITE_CONSTRAINT_UNIQUE") {
-      return true;
-    }
-  }
-  return false;
+/**
+ * 選んだクライアントを紐づけられるか。クライアントなし（null）と、今紐づいているクライアント
+ * （current。アーカイブ済みでもよい）は紐づけられる。それ以外は、あってアーカイブしていなければ紐づけられる
+ */
+function canLinkClient(
+  db: Db,
+  clientId: number | null,
+  current: number | null = null,
+): boolean {
+  if (clientId === null || clientId === current) return true;
+  const client = getClient(db, clientId);
+  return client !== undefined && client.archivedAt === null;
 }
 
 /**
  * 保存する。write は保存できたら true、対象が見つからなければ false を返す。
- * 名前の重複は一意インデックスでも守り、同じ文言を返す
+ * 名前の重複は一意インデックスで、クライアントの削除は外部キーでも守り、同じ文言を返す
  */
 function save(write: () => boolean): ProjectActionState {
   try {
     if (!write()) return notFound;
   } catch (error) {
     if (isUniqueViolation(error)) return nameTaken;
+    if (isForeignKeyViolation(error)) return clientUnavailable;
     throw error;
   }
   refresh();
@@ -68,6 +79,7 @@ export async function createProjectAction(
   if (!result.ok) return { errors: result.errors };
   const db = getDb();
   if (findProjectByName(db, result.value.name)) return nameTaken;
+  if (!canLinkClient(db, result.value.clientId)) return clientUnavailable;
   return save(() => {
     createProject(db, result.value, new Date());
     return true;
@@ -82,11 +94,15 @@ export async function updateProjectAction(
 ): Promise<ProjectActionState> {
   if (!isValidId(id)) return notFound;
   const db = getDb();
-  if (!getProject(db, id)) return notFound;
+  const project = getProject(db, id);
+  if (!project) return notFound;
   const result = readInput(formData);
   if (!result.ok) return { errors: result.errors };
   const sameName = findProjectByName(db, result.value.name);
   if (sameName && sameName.id !== id) return nameTaken;
+  if (!canLinkClient(db, result.value.clientId, project.clientId)) {
+    return clientUnavailable;
+  }
   return save(
     () => updateProject(db, id, result.value, new Date()) !== undefined,
   );

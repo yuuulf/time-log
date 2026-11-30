@@ -8,6 +8,7 @@ const pages = [
   { href: "/history", label: messages.history.title },
   { href: "/summary", label: messages.summary.title },
   { href: "/projects", label: messages.projects.title },
+  { href: "/clients", label: messages.clients.title },
 ] as const;
 
 /**
@@ -25,7 +26,7 @@ export function SidebarNavLinks({ pathname }: { pathname: string | null }) {
     <nav aria-label={messages.nav.label}>
       <ul className="space-y-1">
         {pages.map(({ href, label }) => {
-          // その下のページ（プロジェクトの詳細など）でも選ばれている表示にする
+          // その下のページ（プロジェクト・クライアントの詳細など）でも選ばれている表示にする
           const current =
             pathname !== null &&
             (pathname === href || pathname.startsWith(`${href}/`));

@@ -108,7 +108,7 @@ describe("日をまたいだ記録の終了", () => {
   test("終了すると日の境目で分かれ、タスク名とプロジェクトを引き継ぐ", () => {
     const project = createProject(
       db,
-      { name: "社内ツール", color: "blue", clientName: "", description: "" },
+      { name: "社内ツール", color: "blue", clientId: null, description: "" },
       jst("2026-11-18T09:00:00"),
     );
     const entry = startEntry(db, {
@@ -431,7 +431,7 @@ describe("記録の修正", () => {
   test("開始時刻を前の日に直すと、元の記録は前の日の区間になり当日に 0:00:00 からの記録が増える", () => {
     const project = createProject(
       db,
-      { name: "社内ツール", color: "teal", clientName: "", description: "" },
+      { name: "社内ツール", color: "teal", clientId: null, description: "" },
       jst("2026-11-18T09:00:00"),
     );
     const entry = db
@@ -542,7 +542,7 @@ describe("プロジェクトの紐づけ", () => {
   const addProject = (name: string, color: "teal" | "blue" = "teal") =>
     createProject(
       db,
-      { name, color, clientName: "", description: "" },
+      { name, color, clientId: null, description: "" },
       at("08:00:00"),
     );
 
@@ -624,7 +624,7 @@ describe("プロジェクトの紐づけ", () => {
       {
         name: "社内ツール開発",
         color: "blue",
-        clientName: "",
+        clientId: null,
         description: "",
       },
       at("09:30:00"),
@@ -665,7 +665,7 @@ describe("終了済みの記録の追加", () => {
   test("日をまたぐと日ごとに分かれ、開始日の記録を返す", () => {
     const project = createProject(
       db,
-      { name: "社内ツール", color: "red", clientName: "", description: "" },
+      { name: "社内ツール", color: "red", clientId: null, description: "" },
       now,
     );
     const entry = createEntry(

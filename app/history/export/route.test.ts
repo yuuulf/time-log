@@ -65,7 +65,7 @@ test("月を指定すると、その月に開始した記録を CSV で返す", 
     {
       name: "社内ツール",
       color: DEFAULT_PROJECT_COLOR,
-      clientName: "",
+      clientId: null,
       description: "",
     },
     now,

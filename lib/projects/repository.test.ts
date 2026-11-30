@@ -1,7 +1,9 @@
 // @vitest-environment node
 import { beforeEach, describe, expect, test } from "vitest";
 import { createDb, type Db } from "@/lib/db/client";
-import { timeEntries } from "@/lib/db/schema";
+import { eq } from "drizzle-orm";
+import { createClient, setClientArchived } from "@/lib/clients/repository";
+import { projects, timeEntries } from "@/lib/db/schema";
 import {
   createProject,
   deleteProject,
@@ -16,7 +18,7 @@ const at = (time: string) => new Date(`2026-11-19T${time}+09:00`);
 const input = {
   name: "社内ツール",
   color: "teal" as const,
-  clientName: "",
+  clientId: null,
   description: "",
 };
 
@@ -29,11 +31,7 @@ beforeEach(() => {
 describe("プロジェクトの登録と一覧", () => {
   test("登録したプロジェクトを登録した順に返す", () => {
     createProject(db, { ...input, name: "社内ツール" }, at("09:00:00"));
-    createProject(
-      db,
-      { ...input, name: "A 社サイト改修", clientName: "A 社" },
-      at("10:00:00"),
-    );
+    createProject(db, { ...input, name: "A 社サイト改修" }, at("10:00:00"));
 
     expect(listProjects(db, { archived: false }).map((p) => p.name)).toEqual([
       "社内ツール",
@@ -44,14 +42,14 @@ describe("プロジェクトの登録と一覧", () => {
   test("登録すると、入力した値と登録時刻を持つ", () => {
     const project = createProject(
       db,
-      { ...input, clientName: "A 社", description: "説明" },
+      { ...input, description: "説明" },
       at("09:00:00"),
     );
 
     expect(getProject(db, project.id)).toMatchObject({
       name: "社内ツール",
       color: "teal",
-      clientName: "A 社",
+      clientId: null,
       description: "説明",
       createdAt: at("09:00:00"),
       updatedAt: at("09:00:00"),
@@ -171,5 +169,56 @@ describe("プロジェクトのアーカイブ", () => {
 
     expect(findProjectByName(db, input.name)?.id).toBe(a.id);
     expect(() => createProject(db, input, at("11:00:00"))).toThrow(/UNIQUE/);
+  });
+});
+
+describe("紐づいたクライアント", () => {
+  /** プロジェクトにクライアントを紐づける */
+  const link = (projectId: number, clientId: number) =>
+    db
+      .update(projects)
+      .set({ clientId })
+      .where(eq(projects.id, projectId))
+      .run();
+
+  test("一覧と 1 件の取得で、紐づいたクライアントの id と名前を返す。なければ null", () => {
+    const client = createClient(
+      db,
+      { name: "A 社", note: "備考" },
+      at("09:00:00"),
+    );
+    const own = createProject(db, input, at("09:00:00"));
+    const site = createProject(
+      db,
+      { ...input, name: "A 社サイト改修" },
+      at("09:10:00"),
+    );
+    link(site.id, client.id);
+
+    expect(
+      listProjects(db, { archived: false }).map((p) => [p.name, p.client]),
+    ).toEqual([
+      ["社内ツール", null],
+      ["A 社サイト改修", { id: client.id, name: "A 社" }],
+    ]);
+    expect(getProject(db, site.id)?.client).toEqual({
+      id: client.id,
+      name: "A 社",
+    });
+    expect(getProject(db, own.id)?.client).toBeNull();
+  });
+
+  test("アーカイブしたクライアントも返す（アーカイブ済みのプロジェクトの一覧でも）", () => {
+    const client = createClient(db, { name: "C 社", note: "" }, at("09:00:00"));
+    setClientArchived(db, client.id, at("10:00:00"), at("10:00:00"));
+    const project = createProject(db, input, at("09:00:00"));
+    link(project.id, client.id);
+    setProjectArchived(db, project.id, at("11:00:00"), at("11:00:00"));
+
+    expect(listProjects(db, { archived: true })[0].client).toEqual({
+      id: client.id,
+      name: "C 社",
+    });
+    expect(getProject(db, project.id)?.client?.name).toBe("C 社");
   });
 });

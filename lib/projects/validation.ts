@@ -3,21 +3,20 @@ import { isProjectColor, type ProjectColor } from "./colors";
 
 /** プロジェクト名の最大文字数 */
 export const PROJECT_NAME_MAX_LENGTH = 100;
-/** クライアント名の最大文字数 */
-export const CLIENT_NAME_MAX_LENGTH = 100;
 /** 説明の最大文字数 */
 export const DESCRIPTION_MAX_LENGTH = 1000;
 
 const errors = messages.projects.errors;
 
 export type ProjectFieldErrors = Partial<
-  Record<"name" | "color" | "clientName" | "description" | "form", string>
+  Record<"name" | "color" | "clientId" | "description" | "form", string>
 >;
 
 export type ProjectInput = {
   name: string;
   color: ProjectColor;
-  clientName: string;
+  /** 紐づけるクライアントの id。null ならクライアントなし */
+  clientId: number | null;
   description: string;
 };
 
@@ -36,11 +35,14 @@ function length(text: string): number {
   return [...text].length;
 }
 
-/** プロジェクトの登録・編集の入力をチェックする。名前・クライアント名・説明の前後の空白は除く */
+/**
+ * プロジェクトの登録・編集の入力をチェックする。名前・説明の前後の空白は除く。
+ * クライアントは id の形だけを確かめ、存在するかは呼ぶ側で確かめる
+ */
 export function validateProjectInput(input: {
   name: RawValue;
   color: RawValue;
-  clientName: RawValue;
+  clientId: RawValue;
   description: RawValue;
 }): ProjectValidationResult {
   const fieldErrors: ProjectFieldErrors = {};
@@ -53,18 +55,39 @@ export function validateProjectInput(input: {
   const color = input.color;
   if (!isProjectColor(color)) fieldErrors.color = errors.colorRequired;
 
-  const clientName = asText(input.clientName);
-  if (length(clientName) > CLIENT_NAME_MAX_LENGTH)
-    fieldErrors.clientName = errors.clientNameTooLong;
+  const client = parseOptionalId(input.clientId);
+  if (!client.ok) fieldErrors.clientId = errors.clientUnavailable;
 
   const description = asText(input.description);
   if (length(description) > DESCRIPTION_MAX_LENGTH)
     fieldErrors.description = errors.descriptionTooLong;
 
-  if (Object.keys(fieldErrors).length > 0 || !isProjectColor(color)) {
+  if (
+    Object.keys(fieldErrors).length > 0 ||
+    !isProjectColor(color) ||
+    !client.ok
+  ) {
     return { ok: false, errors: fieldErrors };
   }
-  return { ok: true, value: { name, color, clientName, description } };
+  return {
+    ok: true,
+    value: { name, color, clientId: client.id, description },
+  };
+}
+
+/**
+ * フォームで選んだ、省略できる id（プロジェクト・クライアント）の値を読む。
+ * 空なら「なし」（null）、正の整数ならその id、それ以外は不正
+ */
+function parseOptionalId(
+  value: RawValue,
+): { ok: true; id: number | null } | { ok: false } {
+  const text = typeof value === "string" ? value.trim() : "";
+  if (text === "") return { ok: true, id: null };
+  if (!/^[1-9]\d*$/.test(text)) return { ok: false };
+  const id = Number(text);
+  if (!Number.isSafeInteger(id)) return { ok: false };
+  return { ok: true, id };
 }
 
 /**
@@ -74,10 +97,6 @@ export function validateProjectInput(input: {
 export function parseProjectId(
   value: RawValue,
 ): { ok: true; projectId: number | null } | { ok: false } {
-  const text = typeof value === "string" ? value.trim() : "";
-  if (text === "") return { ok: true, projectId: null };
-  if (!/^[1-9]\d*$/.test(text)) return { ok: false };
-  const projectId = Number(text);
-  if (!Number.isSafeInteger(projectId)) return { ok: false };
-  return { ok: true, projectId };
+  const result = parseOptionalId(value);
+  return result.ok ? { ok: true, projectId: result.id } : result;
 }

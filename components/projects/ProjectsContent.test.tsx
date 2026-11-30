@@ -14,7 +14,7 @@ const project = (id: number, name: string) => ({
   id,
   name,
   color: "teal",
-  clientName: "",
+  client: null,
   description: "",
 });
 
