@@ -14,6 +14,7 @@ import {
   stopRunningEntry,
   updateEntry,
 } from "./repository";
+import { createClient, setClientArchived } from "@/lib/clients/repository";
 import { createProject, updateProject } from "@/lib/projects/repository";
 
 const at = (time: string) => new Date(`2026-11-18T${time}+09:00`);
@@ -560,7 +561,45 @@ describe("プロジェクトの紐づけ", () => {
       id: project.id,
       name: "社内ツール",
       color: "teal",
+      client: null,
     });
+  });
+
+  test("記録のプロジェクトに紐づいたクライアント（アーカイブ済みでも）が付く", () => {
+    const client = createClient(db, { name: "A 社", note: "" }, at("08:00:00"));
+    const site = createProject(
+      db,
+      {
+        name: "サイト改修",
+        color: "blue",
+        clientId: client.id,
+        description: "",
+      },
+      at("08:00:00"),
+    );
+    const own = addProject("社内ツール");
+    setClientArchived(db, client.id, at("08:30:00"), at("08:30:00"));
+    startEntry(db, {
+      taskName: "デザイン確認",
+      projectId: site.id,
+      now: at("09:00:00"),
+    });
+    startEntry(db, {
+      taskName: "資料作成",
+      projectId: own.id,
+      now: at("10:00:00"),
+    });
+
+    expect(getRunningEntry(db)?.project?.client).toBeNull();
+    expect(
+      listEntriesBetween(db, at("00:00:00"), at("23:59:59")).map((e) => [
+        e.taskName,
+        e.project?.client ?? null,
+      ]),
+    ).toEqual([
+      ["資料作成", null],
+      ["デザイン確認", { id: client.id, name: "A 社" }],
+    ]);
   });
 
   test("プロジェクトを省略して開始するとプロジェクトなし", () => {
@@ -634,6 +673,7 @@ describe("プロジェクトの紐づけ", () => {
       id: project.id,
       name: "社内ツール開発",
       color: "blue",
+      client: null,
     });
   });
 });

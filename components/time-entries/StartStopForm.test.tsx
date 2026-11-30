@@ -117,8 +117,8 @@ test("過去のタスク名を入力候補として示す", () => {
 
 describe("プロジェクト", () => {
   const projects = [
-    { id: 1, name: "社内ツール", color: "teal" },
-    { id: 2, name: "A 社サイト改修", color: "blue" },
+    { id: 1, name: "社内ツール", color: "teal", client: null },
+    { id: 2, name: "A 社サイト改修", color: "blue", client: null },
   ];
   const picker = (name: string) =>
     screen.getByRole("button", { name: t.projectButton(name) });

@@ -62,7 +62,7 @@ test("プロジェクトの紐づいた記録中のタスクは、タスク名�
       running={{
         taskName: "資料作成",
         startedAt: new Date("2026-11-19T09:00:00+09:00"),
-        project: { id: 1, name: "社内ツール", color: "teal" },
+        project: { id: 1, name: "社内ツール", color: "teal", client: null },
       }}
     />,
   );
@@ -98,7 +98,7 @@ test("開始時刻は見出しの次にあり、プロジェクトとタスク�
       running={{
         taskName: "資料作成",
         startedAt: new Date("2026-11-19T09:00:00+09:00"),
-        project: { id: 1, name: "社内ツール", color: "teal" },
+        project: { id: 1, name: "社内ツール", color: "teal", client: null },
       }}
     />,
   );

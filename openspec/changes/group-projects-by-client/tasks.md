@@ -7,7 +7,7 @@
 
 ## 2. 記録のプロジェクトにクライアントを付ける
 
-- [ ] 2.1 `EntryProject` に `client: { id, name } | null` を加え、`lib/time-entries/repository.ts` の記録の読み込みで `clients` を left join して付ける。`TimeTracker`・`EntryHistory` の選択肢にも `client` を渡す。`EntryProject` を作っている既存のテストのデータに `client` を加え、`lib/time-entries/repository.test.ts` で記録のプロジェクトにクライアント（なしなら null）が付くことをテストする（コミット: 記録のプロジェクトにクライアントを付ける）
+- [x] 2.1 `EntryProject` に `client: { id, name } | null` を加え、`lib/time-entries/repository.ts` の記録の読み込みで `clients` を left join して付ける。`TimeTracker`・`EntryHistory` の選択肢にも `client` を渡す。`EntryProject` を作っている既存のテストのデータに `client` を加え、`lib/time-entries/repository.test.ts` で記録のプロジェクトにクライアント（なしなら null）が付くことをテストする（コミット: 記録のプロジェクトにクライアントを付ける）
 
 ## 3. プロジェクトのプルダウンをクライアントごとにまとめる
 

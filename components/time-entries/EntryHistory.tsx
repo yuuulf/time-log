@@ -48,11 +48,7 @@ export async function EntryHistory({
           }),
         );
   const projects = listProjects(db, { archived: false }).map(
-    ({ id, name, color }) => ({
-      id,
-      name,
-      color,
-    }),
+    ({ id, name, color, client }) => ({ id, name, color, client }),
   );
   return (
     <HistoryContent

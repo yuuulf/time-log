@@ -475,8 +475,8 @@ describe("再開", () => {
 
 describe("プロジェクト", () => {
   const projects = [
-    { id: 1, name: "社内ツール", color: "teal" },
-    { id: 2, name: "A 社サイト改修", color: "blue" },
+    { id: 1, name: "社内ツール", color: "teal", client: null },
+    { id: 2, name: "A 社サイト改修", color: "blue", client: null },
   ];
   const withProject: EntryItemData = { ...finished, project: projects[0] };
 
@@ -556,7 +556,7 @@ describe("プロジェクト", () => {
   });
 
   test("アーカイブして選択肢にないプロジェクトの記録は、ボタンに名前を出し、タスク名の保存でもプロジェクトを変えない", async () => {
-    const archived = { id: 9, name: "旧案件", color: "brown" };
+    const archived = { id: 9, name: "旧案件", color: "brown", client: null };
     render(
       <EntryItem
         entry={{ ...finished, project: archived }}

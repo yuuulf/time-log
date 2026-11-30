@@ -8,7 +8,7 @@ import { SummaryContent } from "./SummaryContent";
 const t = messages.summary;
 // 日本時間 2026-11-20 12:00
 const now = new Date("2026-11-20T12:00:00+09:00");
-const dev = { id: 1, name: "開発", color: "blue" };
+const dev = { id: 1, name: "開発", color: "blue", client: null };
 
 const entry = (
   start: string,

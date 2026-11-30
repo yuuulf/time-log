@@ -5,8 +5,8 @@ import { ProjectPicker } from "./ProjectPicker";
 
 const t = messages.timeEntries;
 const projects = [
-  { id: 1, name: "社内ツール", color: "teal" },
-  { id: 2, name: "A 社サイト改修", color: "blue" },
+  { id: 1, name: "社内ツール", color: "teal", client: null },
+  { id: 2, name: "A 社サイト改修", color: "blue", client: null },
 ];
 
 function setup(value: (typeof projects)[number] | null = projects[0]) {
@@ -149,7 +149,7 @@ test("一覧用・フォーム用とも、キーボードでフォーカスし�
 });
 
 test("今の値が選択肢にない（アーカイブした）ときは、ボタンに今の値を出し、どの選択肢も選ばれている表示にしない", () => {
-  const archived = { id: 9, name: "旧案件", color: "brown" };
+  const archived = { id: 9, name: "旧案件", color: "brown", client: null };
   const onChange = vi.fn();
   render(
     <ProjectPicker value={archived} projects={projects} onChange={onChange} />,

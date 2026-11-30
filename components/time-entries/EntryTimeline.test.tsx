@@ -24,7 +24,7 @@ vi.mock("@/lib/time-entries/actions", () => ({
 const t = messages.timeEntries;
 const at = (time: string) => new Date(`2026-11-18T${time}+09:00`);
 const now = at("15:00:00");
-const project = { id: 1, name: "社内ツール", color: "teal" };
+const project = { id: 1, name: "社内ツール", color: "teal", client: null };
 
 /** タイムラインの dayStart からの分の位置（空いている場所）をクリックする */
 function clickArea(minute: number) {
@@ -414,7 +414,10 @@ describe("帯の文字の並べ方", () => {
 });
 
 describe("タイムラインからの記録の追加", () => {
-  const projects = [project, { id: 2, name: "A 社サイト改修", color: "blue" }];
+  const projects = [
+    project,
+    { id: 2, name: "A 社サイト改修", color: "blue", client: null },
+  ];
   const editor = () =>
     screen.queryByRole("dialog", { name: t.timeline.editorLabel });
   const field = (label: string) =>
@@ -679,8 +682,8 @@ describe("タイムラインの入力欄の開閉", () => {
 });
 
 describe("タイムラインでの記録の修正と削除", () => {
-  const archived = { id: 9, name: "旧案件", color: "pink" };
-  const other = { id: 2, name: "A 社サイト改修", color: "blue" };
+  const archived = { id: 9, name: "旧案件", color: "pink", client: null };
+  const other = { id: 2, name: "A 社サイト改修", color: "blue", client: null };
   const entries = [
     {
       id: 5,

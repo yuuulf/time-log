@@ -6,9 +6,9 @@ import { summarize, type SummaryEntry } from "./summarize";
 
 const jst = (value: string) => new Date(`${value}+09:00`);
 const november = monthRange({ year: 2026, month: 11 });
-const dev = { id: 1, name: "開発", color: "blue" };
-const meeting = { id: 2, name: "会議", color: "red" };
-const research = { id: 3, name: "調査", color: "green" };
+const dev = { id: 1, name: "開発", color: "blue", client: null };
+const meeting = { id: 2, name: "会議", color: "red", client: null };
+const research = { id: 3, name: "調査", color: "green", client: null };
 
 /** start から minutes 分（小数で秒も）の終了済みの記録 */
 const entry = (
@@ -249,7 +249,7 @@ describe("プロジェクトごとの集計", () => {
 
   test("アーカイブしたプロジェクトも、記録に紐づいていれば含める", () => {
     // アーカイブの有無は記録のプロジェクトに含まれないため、どのプロジェクトも同じに扱う
-    const archived = { id: 9, name: "旧案件", color: "brown" };
+    const archived = { id: 9, name: "旧案件", color: "brown", client: null };
     const { projects } = summarize(
       [entry("2026-11-04T09:00", 60, archived)],
       november,
