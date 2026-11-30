@@ -80,8 +80,11 @@
 - `entryFilterQuery(filter)`
   - URL のクエリ（`{ project: "12" }` など。「すべて」なら空）を返す。
   - 画面の移動・CSV のリンク・プルダウンの行き先で共通に使う。
-- `entryFilterName(filter)`
-  - ボタンの表示・CSV のファイル名に使う名前を返す。
+- `entryFilterLabel(filter)`
+  - ボタン・選択肢に出す名前（「すべて」「A 社（すべて）」「サイト改修」など）を返す。
+- `entryFilterFileName(filter)`
+  - CSV のファイル名に付ける名前を返す。「すべて」なら `undefined`。
+  - ボタンの名前とは、クライアントの「（すべて）」を付けない点と、プロジェクトにクライアント名を前に付ける点が違うため、関数を分ける（実装中に分けた）。
 
 **置き場所**
 
@@ -145,8 +148,8 @@
 - ルートは次のように読む:
   1. `listProjects(db, { archived: false })` と `listClientOptions(db)` から選択肢を作る。
   2. 同じ `resolveEntryFilter` で絞り込みを決め、`listEntriesBetween` に渡す。
-- ファイル名は `messages.history.csv.filename(heading, filterName?)` にする。
-  - 名前があれば `記録 ${heading} ${filterName}.csv`、なければ今と同じ。
+- ファイル名は `messages.history.csv.filename(heading, entryFilterFileName(filter))` にする。
+  - 名前があれば `記録 ${heading} ${名前}.csv`、なければ今と同じ。
   - プロジェクトの名前は、クライアントがあれば `${client.name} ${project.name}` にする。同じ名前のプロジェクトを見分けるため。
 - ファイル名に使えない文字（`/` など）は今と同じく置き換えない。`filename*` で渡し、ブラウザの扱いに任せる。今の期間の見出しと同じ扱い。
 
