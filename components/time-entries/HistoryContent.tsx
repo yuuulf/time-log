@@ -4,6 +4,7 @@ import { messages } from "@/lib/messages";
 import { toDateKey, weekStart } from "@/lib/time";
 import {
   ALL_ENTRIES,
+  entryFilterQuery,
   type EntryFilter,
   type FilterOptions,
 } from "@/lib/time-entries/filter";
@@ -82,7 +83,11 @@ export function HistoryContent({
   if (view.mode === "rangeError") {
     return (
       <div className="space-y-6">
-        <PeriodControls view={view} basePath="/history">
+        <PeriodControls
+          view={view}
+          basePath="/history"
+          extraQuery={entryFilterQuery(filter)}
+        >
           {filterPicker}
         </PeriodControls>
       </div>
@@ -120,7 +125,11 @@ export function HistoryContent({
         </>
       ) : (
         <>
-          <PeriodControls view={view} basePath="/history">
+          <PeriodControls
+            view={view}
+            basePath="/history"
+            extraQuery={entryFilterQuery(filter)}
+          >
             {filterPicker}
           </PeriodControls>
           <EntryList

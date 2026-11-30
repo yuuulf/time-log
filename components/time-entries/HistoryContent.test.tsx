@@ -365,6 +365,40 @@ describe("絞り込み", () => {
     expect(screen.getByText(t.empty)).toBeDefined();
   });
 
+  test("月の切り替え・期間のフォームに絞り込みを引き継ぐ", () => {
+    renderFiltered({ month: "2026-10", client: "1" });
+
+    expect(
+      screen.getByRole("link", { name: t.prevMonth }).getAttribute("href"),
+    ).toBe("/history?month=2026-09&client=1");
+    expect(
+      document.querySelector<HTMLInputElement>(
+        'input[type="hidden"][name="client"]',
+      )?.value,
+    ).toBe("1");
+  });
+
+  test("絞り込んでいなければ、月の切り替えには月だけを付ける", () => {
+    renderFiltered({ month: "2026-10", project: "99" });
+
+    expect(
+      screen.getByRole("link", { name: t.prevMonth }).getAttribute("href"),
+    ).toBe("/history?month=2026-09");
+  });
+
+  test("カレンダーへの切り替えの行き先には絞り込みを付けない", () => {
+    expect(
+      historySwitchHrefs(
+        resolveHistoryPageQuery(
+          { month: "2026-10", project: "11" },
+          now,
+          "list",
+        ),
+        now,
+      ).timeline,
+    ).toBe("/history?week=2026-10-26");
+  });
+
   test("週のカレンダーには絞り込みのプルダウンを出さない", () => {
     renderFiltered({ week: "2026-11-09", project: "11" });
     expect(screen.queryByRole("button", { name: /^絞り込み：/ })).toBeNull();
