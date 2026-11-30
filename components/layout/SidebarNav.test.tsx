@@ -14,7 +14,7 @@ beforeEach(() => {
 
 const nav = () => screen.getByRole("navigation", { name: messages.nav.label });
 
-test("「過去の記録」は /history、「集計」は /summary、「プロジェクト」は /projects へのリンクで、「ホーム」はない", () => {
+test("「過去の記録」は /history、「集計」は /summary、「プロジェクト」は /projects、「クライアント」は /clients へのリンクで、「ホーム」はない", () => {
   render(<SidebarNav />);
 
   const links = within(nav());
@@ -34,6 +34,11 @@ test("「過去の記録」は /history、「集計」は /summary、「プロ�
       .getByRole("link", { name: messages.projects.title })
       .getAttribute("href"),
   ).toBe("/projects");
+  expect(
+    links
+      .getByRole("link", { name: messages.clients.title })
+      .getAttribute("href"),
+  ).toBe("/clients");
   expect(links.queryByRole("link", { name: messages.app.name })).toBeNull();
 });
 
@@ -45,6 +50,7 @@ test("トップページでは、どのリンクも今いるページになら�
     messages.history.title,
     messages.summary.title,
     messages.projects.title,
+    messages.clients.title,
   ]);
   expect(links.some((a) => a.getAttribute("aria-current"))).toBe(false);
 });
@@ -89,6 +95,7 @@ test("フォールバック（pathname が null）では、同じリンクを選
     messages.history.title,
     messages.summary.title,
     messages.projects.title,
+    messages.clients.title,
   ]);
   expect(links.some((a) => a.getAttribute("aria-current"))).toBe(false);
 });
@@ -124,4 +131,20 @@ test("名前が前方で一致するだけの別のページは選ばれてい�
       .getAllByRole("link")
       .some((a) => a.getAttribute("aria-current")),
   ).toBe(false);
+});
+
+test.each([
+  ["/clients"],
+  ["/clients/1"],
+  ["/clients/new"],
+  ["/clients/archived"],
+])("%s では「クライアント」だけが今いるページになる", (pathname) => {
+  navigation.pathname = pathname;
+  render(<SidebarNav />);
+
+  const current = within(nav())
+    .getAllByRole("link")
+    .filter((a) => a.getAttribute("aria-current") === "page")
+    .map((a) => a.textContent);
+  expect(current).toEqual([messages.clients.title]);
 });

@@ -13,7 +13,7 @@
 - [x] 2.2 登録画面（`app/clients/new/page.tsx`・`ClientFields`・`ClientForm`）を作る。一覧へ戻るリンク・見出し「クライアントの作成」・クライアント名・備考・右寄せの「作成」。`ClientForm.test.tsx` で登録・空・重複・長すぎるときに値が残ることをテストする（コミット: クライアントの登録画面を追加）
 - [x] 2.3 詳細画面（`app/clients/[id]/page.tsx`・`ClientDetailView`・`ClientDetail`）を作る。クライアント名・備考のその場の編集（blur・Enter・Escape）、紐づいているプロジェクトの名前（プロジェクトの詳細へのリンク、入力欄なし）、紐づいたプロジェクトがない旨、アーカイブ済みの旨、見つからない旨。`ClientDetail.test.tsx` で spec「クライアントの詳細」「クライアントの編集」のシナリオをテストする（コミット: クライアントの詳細画面を追加）
 - [x] 2.4 アーカイブ済みの画面（`app/clients/archived/page.tsx`・`ArchivedClientsView`・`ArchivedClientsContent`）を作る。一覧へ戻るリンク、クライアント名だけの一覧、メニューは「アーカイブ解除」「削除」、空の文言。`ArchivedClientsContent.test.tsx` でテストする（コミット: アーカイブ済みのクライアントの画面を追加）
-- [ ] 2.5 サイドバーのページのリンクに「クライアント」（`/clients`）を「プロジェクト」の後に加える。`SidebarNav.test.tsx` で並びと、`/clients`・`/clients/1`・`/clients/new`・`/clients/archived` で「クライアント」だけが選ばれた表示になることをテストする（コミット: サイドバーにクライアントのリンクを追加）
+- [x] 2.5 サイドバーのページのリンクに「クライアント」（`/clients`）を「プロジェクト」の後に加える。`SidebarNav.test.tsx` で並びと、`/clients`・`/clients/1`・`/clients/new`・`/clients/archived` で「クライアント」だけが選ばれた表示になることをテストする（コミット: サイドバーにクライアントのリンクを追加）
 
 ## 3. プロジェクトのクライアントを選択式にする
 
