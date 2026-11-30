@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { NextRequest } from "next/server";
+import { createClient } from "@/lib/clients/repository";
 import { createDb, type Db } from "@/lib/db/client";
 import { DEFAULT_PROJECT_COLOR } from "@/lib/projects/colors";
 import { createProject } from "@/lib/projects/repository";
@@ -90,7 +91,33 @@ test("月を指定すると、その月に開始した記録を CSV で返す", 
     `attachment; filename="timelog.csv"; filename*=UTF-8''${encodeURIComponent("記録 2026年11月.csv")}`,
   );
   expect(await rows(response)).toEqual([
-    "2026-11-18,09:00:00,10:05:30,65,資料作成,社内ツール",
+    "2026-11-18,09:00:00,10:05:30,65,資料作成,社内ツール,",
+  ]);
+});
+
+test("プロジェクトに紐づいたクライアントを「クライアント」の列に出す", async () => {
+  const client = createClient(db, { name: "A 社", note: "" }, now);
+  const project = createProject(
+    db,
+    {
+      name: "サイト改修",
+      color: DEFAULT_PROJECT_COLOR,
+      clientId: client.id,
+      description: "",
+    },
+    now,
+  );
+  addEntry(
+    "デザイン確認",
+    at("2026-11-18", "13:00:00"),
+    at("2026-11-18", "14:00:00"),
+    project.id,
+  );
+
+  const response = await get("?month=2026-11");
+
+  expect(await rows(response)).toEqual([
+    "2026-11-18,13:00:00,14:00:00,60,デザイン確認,サイト改修,A 社",
   ]);
 });
 
@@ -104,7 +131,7 @@ test("月を指定しないと今月の記録を返す", async () => {
     encodeURIComponent("記録 2026年11月.csv"),
   );
   expect(await rows(response)).toEqual([
-    "2026-11-02,09:00:00,09:30:00,30,今月,",
+    "2026-11-02,09:00:00,09:30:00,30,今月,,",
   ]);
 });
 
@@ -120,8 +147,8 @@ test("期間を指定すると、その期間に開始した記録を古い順�
     encodeURIComponent("記録 2026年10月1日〜2026年10月15日.csv"),
   );
   expect(await rows(response)).toEqual([
-    "2026-10-01,00:00:00,00:30:00,30,初日,",
-    "2026-10-15,23:00:00,,,最終日,",
+    "2026-10-01,00:00:00,00:30:00,30,初日,,",
+    "2026-10-15,23:00:00,,,最終日,,",
   ]);
 });
 

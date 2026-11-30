@@ -13,7 +13,8 @@ export type CsvEntry = {
   startedAt: Date;
   /** 記録中なら null */
   endedAt: Date | null;
-  project: { name: string } | null;
+  /** client はプロジェクトに紐づいたクライアント。なければ null */
+  project: { name: string; client: { name: string } | null } | null;
 };
 
 /** カンマ・ダブルクォート・改行を含む値はダブルクォートで囲み、中のダブルクォートを重ねる（RFC 4180） */
@@ -36,6 +37,7 @@ function toRow(entry: CsvEntry): string[] {
     entry.endedAt ? String(entryDurationMs(entry) / MINUTE_MS) : "",
     entry.taskName,
     entry.project?.name ?? "",
+    entry.project?.client?.name ?? "",
   ];
 }
 
