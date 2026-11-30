@@ -41,8 +41,13 @@ export function ProjectForm({
   const [state, action, saving] = useActionState(
     async (prev: ProjectActionState, formData: FormData) => {
       const result = await createProjectAction(prev, formData);
-      // 作成で一覧は読み直されているので、そのまま一覧に戻る
-      if (result.ok) router.push("/projects");
+      if (result.ok) {
+        // ページを移っても登録画面の state は残る（cacheComponents の Activity）ため、
+        // 次に「新規作成」を開いたときに前回の入力が出ないよう初期値に戻す
+        setValues(emptyValues);
+        // 作成で一覧は読み直されているので、そのまま一覧に戻る
+        router.push("/projects");
+      }
       return result;
     },
     {},

@@ -65,6 +65,20 @@ describe("登録", () => {
     );
   });
 
+  test("作成できたら、次に開いたときに前回の入力が残らないよう欄を空に戻す", async () => {
+    render(<ClientForm />);
+    fireEvent.change(input(t.name), { target: { value: "A 社" } });
+    fireEvent.change(input(t.note), { target: { value: "担当: 山田さん" } });
+
+    submit();
+
+    await vi.waitFor(() =>
+      expect(router.push).toHaveBeenCalledWith("/clients"),
+    );
+    expect(input(t.name).value).toBe("");
+    expect(input(t.note).value).toBe("");
+  });
+
   test.each([
     ["空", "", t.errors.nameRequired],
     ["同じ名前", "A 社", t.errors.nameTaken],

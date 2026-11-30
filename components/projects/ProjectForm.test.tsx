@@ -141,6 +141,31 @@ describe("登録", () => {
     );
   });
 
+  test("作成できたら、次に開いたときに前回の入力が残らないよう欄を初期値に戻す", async () => {
+    render(<ProjectForm clients={clients} />);
+    fireEvent.change(input(t.name), { target: { value: "A 社サイト改修" } });
+    fireEvent.change(input(t.description), { target: { value: "説明" } });
+    fireEvent.click(radio("blue"));
+    fireEvent.click(
+      screen.getByRole("button", { name: t.clientButton(t.noClient) }),
+    );
+    fireEvent.click(screen.getByRole("option", { name: "A 社" }));
+
+    fireEvent.click(
+      screen.getByRole("button", { name: t.actions.createSubmit }),
+    );
+
+    await vi.waitFor(() =>
+      expect(router.push).toHaveBeenCalledWith("/projects"),
+    );
+    expect(input(t.name).value).toBe("");
+    expect(input(t.description).value).toBe("");
+    expect(radio(PROJECT_COLORS[0]).checked).toBe(true);
+    expect(
+      screen.getByRole("button", { name: t.clientButton(t.noClient) }),
+    ).toBeDefined();
+  });
+
   test("入力エラーなら理由を表示し、入力した値を残す", async () => {
     vi.mocked(createProjectAction).mockResolvedValue({
       errors: { name: t.errors.nameTaken },

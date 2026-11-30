@@ -21,7 +21,7 @@
 - [x] 3.2 `lib/projects/repository.ts` の `listProjects`・`getProject` で、紐づいたクライアント（`{ id, name } | null`）を合わせて返す。`repository.test.ts` でクライアントあり・なし・アーカイブ済みのクライアントの場合をテストする（コミット: プロジェクトに紐づいたクライアントを読む）
 - [x] 3.3 プロジェクトのクライアントを `clientId` での選択に切り替える: `validateProjectInput` の `clientName` を `clientId` に、actions でクライアントの存在とアーカイブを確かめる（今のアーカイブ済みのクライアントのままは保存できる、外部キーの違反も同じ文言）、`ProjectFields`（`ClientPicker` と hidden の `clientId`）・`ProjectForm`（選択肢を渡す `ProjectFormView` と `app/projects/new/page.tsx` の `<Suspense>`）・`ProjectDetail`（選んだときに保存）・`ProjectItem` と一覧の View（クライアント名の表示）を直し、`messages.projects` のクライアント名の文言を入れ替える。`validation.test.ts`・`actions.test.ts`・`ProjectFields.test.tsx`・`ProjectForm.test.tsx`・`ProjectDetail.test.tsx`・`ProjectItem.test.tsx` などで spec の projects の差分のシナリオをテストする（コミット: プロジェクトのクライアントを選択式にする）
 - [x] 3.4 `projects.client_name` を schema から外し、`npm run db:generate` で `0004_drop_project_client_name` を作る。`migrations.test.ts` に、`0004` の後もプロジェクトと紐づけが残ることを加え、`npm test`・`npm run typecheck` が通ることを確かめる（コミット: プロジェクトのクライアント名の列を削除）
-- [ ] 3.5 クライアント・プロジェクトの登録画面で、作成できたら入力を初期値（空・先頭の色・「クライアントなし」）に戻してから一覧に戻る（cacheComponents ではページの移動で前のページの state が残るため、次に「新規作成」を開くと前回の入力が残っていた。design「登録画面の入力のリセット」）。`ClientForm.test.tsx`・`ProjectForm.test.tsx` で作成できたら欄が初期値に戻ること、エラーのときは残ることをテストする（コミット: 作成後に登録画面の入力を初期値に戻す）
+- [x] 3.5 クライアント・プロジェクトの登録画面で、作成できたら入力を初期値（空・先頭の色・「クライアントなし」）に戻してから一覧に戻る（cacheComponents ではページの移動で前のページの state が残るため、次に「新規作成」を開くと前回の入力が残っていた。design「登録画面の入力のリセット」）。`ClientForm.test.tsx`・`ProjectForm.test.tsx` で作成できたら欄が初期値に戻ること、エラーのときは残ることをテストする（コミット: 作成後に登録画面の入力を初期値に戻す）
 
 ## 4. ドキュメント
 

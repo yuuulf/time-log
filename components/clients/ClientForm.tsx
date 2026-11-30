@@ -30,8 +30,13 @@ export function ClientForm() {
   const [state, action, saving] = useActionState(
     async (prev: ClientActionState, formData: FormData) => {
       const result = await createClientAction(prev, formData);
-      // 作成で一覧は読み直されているので、そのまま一覧に戻る
-      if (result.ok) router.push("/clients");
+      if (result.ok) {
+        // ページを移っても登録画面の state は残る（cacheComponents の Activity）ため、
+        // 次に「新規作成」を開いたときに前回の入力が出ないよう初期値に戻す
+        setValues(emptyValues);
+        // 作成で一覧は読み直されているので、そのまま一覧に戻る
+        router.push("/clients");
+      }
       return result;
     },
     {},
