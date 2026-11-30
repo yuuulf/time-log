@@ -7,6 +7,24 @@ import {
   uniqueIndex,
 } from "drizzle-orm/sqlite-core";
 
+/** クライアント。プロジェクトに紐づける */
+export const clients = sqliteTable(
+  "clients",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    name: text("name").notNull(),
+    /** 備考 */
+    note: text("note").notNull().default(""),
+    createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
+    updatedAt: integer("updated_at", { mode: "timestamp_ms" }).notNull(),
+    /** アーカイブした日時。null ならアーカイブしていない */
+    archivedAt: integer("archived_at", { mode: "timestamp_ms" }),
+  },
+  (table) => [uniqueIndex("clients_name_idx").on(table.name)],
+);
+
+export type Client = typeof clients.$inferSelect;
+
 /** プロジェクト。記録に紐づける。color は lib/projects/colors.ts の色のキー */
 export const projects = sqliteTable(
   "projects",
@@ -15,13 +33,20 @@ export const projects = sqliteTable(
     name: text("name").notNull(),
     color: text("color").notNull(),
     clientName: text("client_name").notNull().default(""),
+    // プロジェクトが紐づいたクライアントは削除できない。null ならクライアントなし
+    clientId: integer("client_id").references(() => clients.id, {
+      onDelete: "restrict",
+    }),
     description: text("description").notNull().default(""),
     createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
     updatedAt: integer("updated_at", { mode: "timestamp_ms" }).notNull(),
     /** アーカイブした日時。null ならアーカイブしていない */
     archivedAt: integer("archived_at", { mode: "timestamp_ms" }),
   },
-  (table) => [uniqueIndex("projects_name_idx").on(table.name)],
+  (table) => [
+    uniqueIndex("projects_name_idx").on(table.name),
+    index("projects_client_id_idx").on(table.clientId),
+  ],
 );
 
 export type Project = typeof projects.$inferSelect;
