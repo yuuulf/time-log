@@ -84,6 +84,10 @@ export const messages = {
     color: "色",
     clientName: "クライアント名",
     clientNamePlaceholder: "クライアント名（省略できます）",
+    client: "クライアント",
+    noClient: "クライアントなし",
+    /** クライアントのプルダウンのボタンの名前（読み上げ用） */
+    clientButton: (name: string) => `クライアント：${name}`,
     description: "説明",
     descriptionPlaceholder: "説明（省略できます）",
     colors: {
