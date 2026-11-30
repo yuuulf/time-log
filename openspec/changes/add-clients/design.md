@@ -71,6 +71,13 @@
 - 紐づいたプロジェクトは `<ul>` に名前のリンク（`/projects/[id]`）だけを並べる。入力欄は置かない
 - サイドバー（`SidebarNav` の `pages`）に `{ href: "/clients", label: messages.clients.title }` を「プロジェクト」の後に加える。`/clients/...` では既存の前方一致の判定で「クライアント」が選ばれた表示になる
 
+### 登録画面の入力のリセット
+
+- `cacheComponents: true` では、ページを移っても前のページは React の `<Activity>` で隠して残され、state も残る（`node_modules/next/dist/docs/01-app/02-guides/preserving-ui-state.md`）。そのため、作成して一覧に戻ったあと「新規作成」を開くと、前回の入力が残ってしまう
+- クライアント・プロジェクトの登録画面では、作成できたときに、一覧へ移る前に入力の state を初期値に戻す（ドキュメントの「Resetting form state on submit」の形）。入力エラーのときは今までどおり値を残す
+- 作成せずに一覧へ戻った書きかけの入力は、`<Activity>` の既定どおり残す（spec に定めがなく、書きかけを失わないほうがよいため）
+- 代案: `useRouter().bfcacheId` を key にして画面ごと作り直す → ドキュメントで移行用とされており、作成の成功時だけ戻せば足りるため採らない
+
 ### プロジェクトのクライアントの選択: `ClientPicker` を作る
 
 - `components/clients/ClientPicker.tsx` を、`ProjectPicker` と同じ listbox の作り（`usePopover`・`nextIndex`、入力欄と同じ見た目の `field` の見た目、`fieldFocusVisibleClassName`）で、アイコンなしで作る。選択肢は「クライアントなし」とアーカイブしていないクライアント。今の値が選択肢にない（アーカイブしたクライアント）ときは、ボタンにその名前を出し、どの選択肢も選ばれている表示にしない
