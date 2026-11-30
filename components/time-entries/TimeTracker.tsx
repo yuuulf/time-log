@@ -27,11 +27,7 @@ export async function TimeTracker() {
   const entries = listEntriesOfDay(db, now);
   const suggestions = listTaskNameSuggestions(db, now);
   const projects = listProjects(db, { archived: false }).map(
-    ({ id, name, color }) => ({
-      id,
-      name,
-      color,
-    }),
+    ({ id, name, color, client }) => ({ id, name, color, client }),
   );
 
   return (

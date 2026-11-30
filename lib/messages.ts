@@ -221,6 +221,7 @@ export const messages = {
         "作業時間（分）",
         "タスク名",
         "プロジェクト",
+        "クライアント",
       ],
       /** ダウンロードするファイルの名前（例: 「記録 2026年11月.csv」） */
       filename: (heading: string) => `記録 ${heading}.csv`,

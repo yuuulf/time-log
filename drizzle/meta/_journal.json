@@ -36,6 +36,13 @@
       "when": 1796016630428,
       "tag": "0004_drop_project_client_name",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "6",
+      "when": 1796022955871,
+      "tag": "0005_project_name_per_client",
+      "breakpoints": true
     }
   ]
 }

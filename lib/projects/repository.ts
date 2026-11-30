@@ -1,4 +1,5 @@
 import {
+  and,
   asc,
   count,
   eq,
@@ -66,9 +67,27 @@ export function getProject(db: Db, id: number): ProjectWithClient | undefined {
   return selectWithClient(db).where(eq(projects.id, id)).get();
 }
 
-/** 名前が一致するプロジェクトを返す。なければ undefined */
-export function findProjectByName(db: Db, name: string): Project | undefined {
-  return db.select().from(projects).where(eq(projects.name, name)).get();
+/**
+ * 同じクライアント（clientId が null ならクライアントなし）の中で、名前が一致するプロジェクトを返す。
+ * アーカイブしたプロジェクトも含む。なければ undefined
+ */
+export function findProjectByName(
+  db: Db,
+  name: string,
+  clientId: number | null,
+): Project | undefined {
+  return db
+    .select()
+    .from(projects)
+    .where(
+      and(
+        eq(projects.name, name),
+        clientId === null
+          ? isNull(projects.clientId)
+          : eq(projects.clientId, clientId),
+      ),
+    )
+    .get();
 }
 
 /** プロジェクトを登録する。入力チェック済みの値を渡す */

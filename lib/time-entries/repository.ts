@@ -1,6 +1,7 @@
 import { and, desc, eq, gte, isNull, lt, max, ne } from "drizzle-orm";
 import type { Db } from "@/lib/db/client";
 import {
+  clients,
   projects,
   timeEntries,
   type Project,
@@ -8,8 +9,10 @@ import {
 } from "@/lib/db/schema";
 import { DAY_MS, dayRange, splitByJstDay } from "@/lib/time";
 
-/** 記録に付けて返すプロジェクト */
-export type EntryProject = Pick<Project, "id" | "name" | "color">;
+/** 記録に付けて返すプロジェクト。client は紐づいたクライアント（アーカイブ済みでもよい）、なければ null */
+export type EntryProject = Pick<Project, "id" | "name" | "color"> & {
+  client: { id: number; name: string } | null;
+};
 
 /** プロジェクト（紐づいていなければ null）を付けた記録 */
 export type EntryWithProject = TimeEntry & { project: EntryProject | null };
@@ -18,21 +21,27 @@ export type EntryWithProject = TimeEntry & { project: EntryProject | null };
 const entryWithProjectColumns = {
   entry: timeEntries,
   project: { id: projects.id, name: projects.name, color: projects.color },
+  client: { id: clients.id, name: clients.name },
 };
 
 function toEntryWithProject(row: {
   entry: TimeEntry;
-  project: EntryProject | null;
+  project: Omit<EntryProject, "client"> | null;
+  client: EntryProject["client"];
 }): EntryWithProject {
-  return { ...row.entry, project: row.project };
+  return {
+    ...row.entry,
+    project: row.project && { ...row.project, client: row.client },
+  };
 }
 
-/** プロジェクトを付けて記録を読むクエリ */
+/** プロジェクト（と紐づいたクライアント）を付けて記録を読むクエリ */
 function selectEntriesWithProject(db: Db) {
   return db
     .select(entryWithProjectColumns)
     .from(timeEntries)
-    .leftJoin(projects, eq(timeEntries.projectId, projects.id));
+    .leftJoin(projects, eq(timeEntries.projectId, projects.id))
+    .leftJoin(clients, eq(projects.clientId, clients.id));
 }
 
 /** タスク名の候補の最大件数 */

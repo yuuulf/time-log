@@ -43,7 +43,12 @@ export const projects = sqliteTable(
     archivedAt: integer("archived_at", { mode: "timestamp_ms" }),
   },
   (table) => [
-    uniqueIndex("projects_name_idx").on(table.name),
+    // 名前はクライアントごとに一意。クライアントなし（NULL）どうしも重複させないため 0 に置き換えて比べる
+    // （drizzle-kit は式の中のカンマで区切ってしまうため、ifnull ではなくカンマのない CASE 式で書く）
+    uniqueIndex("projects_client_name_idx").on(
+      sql`(CASE WHEN ${table.clientId} IS NULL THEN 0 ELSE ${table.clientId} END)`,
+      table.name,
+    ),
     index("projects_client_id_idx").on(table.clientId),
   ],
 );

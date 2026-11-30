@@ -158,10 +158,18 @@ function ProjectTable({ projects }: { projects: Summary["projects"] }) {
                       // 名前の位置をそろえるため、アイコンと同じ幅を空ける
                       <span aria-hidden="true" className="size-4 shrink-0" />
                     )}
-                    <span
-                      className={`min-w-0 break-words ${project ? "" : "text-muted"}`}
-                    >
-                      {project?.name ?? messages.timeEntries.noProject}
+                    {/* プロジェクト名の横に、紐づいたクライアントのクライアント名を並べる（プロジェクトの一覧と同じ見せ方） */}
+                    <span className="flex min-w-0 flex-wrap items-baseline gap-x-2">
+                      <span
+                        className={`min-w-0 break-words ${project ? "" : "text-muted"}`}
+                      >
+                        {project?.name ?? messages.timeEntries.noProject}
+                      </span>
+                      {project?.client && (
+                        <span className="min-w-0 text-sm break-words text-muted">
+                          {project.client.name}
+                        </span>
+                      )}
                     </span>
                   </span>
                 </th>

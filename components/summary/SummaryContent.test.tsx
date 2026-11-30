@@ -8,7 +8,7 @@ import { SummaryContent } from "./SummaryContent";
 const t = messages.summary;
 // 日本時間 2026-11-20 12:00
 const now = new Date("2026-11-20T12:00:00+09:00");
-const dev = { id: 1, name: "開発", color: "blue" };
+const dev = { id: 1, name: "開発", color: "blue", client: null };
 
 const entry = (
   start: string,
@@ -99,6 +99,43 @@ test("「プロジェクトごとの集計」に、プロジェクトごとの�
   ]);
   const section = screen.getByRole("region", { name: t.byProject });
   expect(within(section).getByTitle("開発")).toBeDefined();
+});
+
+test("プロジェクト名の横にクライアント名を出し、同じ名前でもクライアントが違えば別の行にする", () => {
+  const siteA = {
+    id: 2,
+    name: "サイト改修",
+    color: "teal",
+    client: { id: 1, name: "A 社" },
+  };
+  const siteB = {
+    id: 3,
+    name: "サイト改修",
+    color: "red",
+    client: { id: 2, name: "B 社" },
+  };
+  const own = { id: 4, name: "社内ツール", color: "green", client: null };
+  renderSummary({}, [
+    entry("2026-11-04T09:00", 120, siteA),
+    entry("2026-11-04T12:00", 60, siteB),
+    entry("2026-11-04T14:00", 30, own),
+    entry("2026-11-04T15:00", 10),
+  ]);
+
+  const section = screen.getByRole("region", { name: t.byProject });
+  const names = within(section)
+    .getAllByRole("rowheader")
+    .map((th) =>
+      [...th.querySelectorAll("span.break-words")].map((s) => s.textContent),
+    );
+  expect(names).toEqual([
+    ["サイト改修", "A 社"],
+    ["サイト改修", "B 社"],
+    ["社内ツール"],
+    [messages.timeEntries.noProject],
+  ]);
+  // クライアント名はくすんだ色の文字で出す（印刷でも同じ要素が出る）
+  expect(within(section).getByText("A 社").className).toContain("text-muted");
 });
 
 test("記録がなければ 0 を表示し、プロジェクトの欄に記録がないことを伝える", () => {

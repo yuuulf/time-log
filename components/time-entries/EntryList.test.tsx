@@ -90,7 +90,7 @@ test("見出しと記録がないときの文言を差し替えられる", () =>
 });
 
 test("プロジェクトの名前と選択肢を渡す", () => {
-  const project = { id: 1, name: "社内ツール", color: "teal" };
+  const project = { id: 1, name: "社内ツール", color: "teal", client: null };
   render(
     <EntryList
       entries={[
