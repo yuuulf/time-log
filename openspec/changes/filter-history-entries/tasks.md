@@ -71,7 +71,7 @@
 
 ## 5. 確認
 
-- [ ] 5.1 `npm run format` / `npm run lint` / `npm run typecheck` / `npm test` / `npm run build` がすべて成功することを確かめる。フォーマットで差分が出たら、機能変更とは別のコミットにする
+- [x] 5.1 `npm run format` / `npm run lint` / `npm run typecheck` / `npm test` / `npm run build` がすべて成功することを確かめる。フォーマットで差分が出たら、機能変更とは別のコミットにする
 - [ ] 5.2 クライアントとプロジェクトのある DB（普段使いの DB のコピーなど）で、`npm run build` したアプリを普段使いのアプリと重ならないポートで開き、spec のシナリオを確認する
   - 各条件での絞り込みと日ごとの合計時間
   - プルダウンのまとまりとキーボード操作
@@ -79,7 +79,7 @@
   - カレンダーへの切り替えで外れること
   - 絞り込んだ CSV の中身とファイル名
   - ライト・ダークの見た目と狭い画面での折り返し
-- [ ] 5.3 README.md の更新が要るかを確かめる（4.1 のほかに直すところがないか）
+- [x] 5.3 README.md の更新が要るかを確かめる（4.1 のほかに直すところがないか）
 - [ ] 5.4 一時的な worktree で change をアーカイブし、`openspec validate --all --strict` が通ることを確認する。そのあと PR を作成し、CI のチェックがすべて成功することを確認する
 
 ## Workflow follow-up
