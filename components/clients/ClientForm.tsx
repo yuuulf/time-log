@@ -1,0 +1,76 @@
+"use client";
+
+import { startTransition, useActionState, useId, useState } from "react";
+import { useRouter } from "next/navigation";
+import { TextButton } from "@/components/ui/TextButton";
+import {
+  createClientAction,
+  type ClientActionState,
+} from "@/lib/clients/actions";
+import { messages } from "@/lib/messages";
+import {
+  ClientBackLink,
+  ClientFields,
+  type ClientFieldValues,
+} from "./ClientFields";
+
+const t = messages.clients;
+
+const emptyValues: ClientFieldValues = { name: "", note: "" };
+
+/**
+ * クライアントの登録画面のフォーム。詳細画面と同じ並びで、「作成」で作成して一覧に戻る。
+ * 入力エラーのときは作成せず、入力した値を残す
+ */
+export function ClientForm() {
+  const id = useId();
+  const router = useRouter();
+  // 入力エラーのときに入力した値を残すため、値は state で持つ
+  const [values, setValues] = useState(emptyValues);
+  const [state, action, saving] = useActionState(
+    async (prev: ClientActionState, formData: FormData) => {
+      const result = await createClientAction(prev, formData);
+      // 作成で一覧は読み直されているので、そのまま一覧に戻る
+      if (result.ok) router.push("/clients");
+      return result;
+    },
+    {},
+  );
+  const errors = state.errors ?? {};
+
+  return (
+    // <form action> は送信後にフォームをリセットするため、プロジェクトの登録画面と同じく
+    // 送信は onSubmit で受けて action を呼ぶ
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        const formData = new FormData(e.currentTarget);
+        startTransition(() => action(formData));
+      }}
+      className="space-y-6"
+    >
+      <div className="space-y-2">
+        <ClientBackLink />
+        <h1 className="text-xl font-bold text-foreground">{t.formHeading}</h1>
+      </div>
+      <ClientFields
+        idPrefix={id}
+        values={values}
+        errors={errors}
+        onChange={(field, value) => setValues({ ...values, [field]: value })}
+        named
+      />
+      {errors.form && (
+        <p role="alert" className="text-sm text-danger">
+          {errors.form}
+        </p>
+      )}
+      {/* 作成ボタンは各項目の下の右端に置く */}
+      <div className="flex justify-end">
+        <TextButton type="submit" variant="primary" disabled={saving}>
+          {t.actions.createSubmit}
+        </TextButton>
+      </div>
+    </form>
+  );
+}
