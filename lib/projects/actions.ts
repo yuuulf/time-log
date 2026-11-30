@@ -78,7 +78,10 @@ export async function createProjectAction(
   const result = readInput(formData);
   if (!result.ok) return { errors: result.errors };
   const db = getDb();
-  if (findProjectByName(db, result.value.name)) return nameTaken;
+  // 名前の重複は同じクライアント（クライアントなしどうしを含む）の中で比べる
+  if (findProjectByName(db, result.value.name, result.value.clientId)) {
+    return nameTaken;
+  }
   if (!canLinkClient(db, result.value.clientId)) return clientUnavailable;
   return save(() => {
     createProject(db, result.value, new Date());
@@ -98,7 +101,12 @@ export async function updateProjectAction(
   if (!project) return notFound;
   const result = readInput(formData);
   if (!result.ok) return { errors: result.errors };
-  const sameName = findProjectByName(db, result.value.name);
+  // 保存するクライアントの中で比べる（クライアントだけを変えた場合も、移る先に同じ名前があれば保存しない）
+  const sameName = findProjectByName(
+    db,
+    result.value.name,
+    result.value.clientId,
+  );
   if (sameName && sameName.id !== id) return nameTaken;
   if (!canLinkClient(db, result.value.clientId, project.clientId)) {
     return clientUnavailable;

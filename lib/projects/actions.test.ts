@@ -11,7 +11,12 @@ import {
   unarchiveProjectAction,
   updateProjectAction,
 } from "./actions";
-import { createProject, getProject, listProjects } from "./repository";
+import {
+  createProject,
+  getProject,
+  listProjects,
+  setProjectArchived,
+} from "./repository";
 
 const mocks = vi.hoisted(() => ({ db: undefined as Db | undefined }));
 
@@ -111,6 +116,84 @@ describe("createProjectAction", () => {
 
     expect(result).toEqual({ errors: { name: errors.nameTaken } });
     expect(listProjects(db, { archived: false })).toHaveLength(1);
+  });
+
+  test("同じクライアントに同じ名前のプロジェクトがあれば、アーカイブ済みでも登録しない", async () => {
+    const a = addClient("A 社");
+    const site = addProject("サイト改修", a.id);
+    setProjectArchived(db, site.id, now, now);
+
+    const result = await createProjectAction(
+      {},
+      form({ ...fields, name: "サイト改修", clientId: String(a.id) }),
+    );
+
+    expect(result).toEqual({ errors: { name: errors.nameTaken } });
+    expect(refresh).not.toHaveBeenCalled();
+  });
+
+  test("別のクライアント、またはクライアントなしなら同じ名前で登録できる", async () => {
+    const a = addClient("A 社");
+    const b = addClient("B 社");
+    addProject("サイト改修", a.id);
+
+    expect(
+      await createProjectAction(
+        {},
+        form({ ...fields, name: "サイト改修", clientId: String(b.id) }),
+      ),
+    ).toEqual({ ok: true });
+    expect(
+      await createProjectAction(
+        {},
+        form({ ...fields, name: "サイト改修", clientId: "" }),
+      ),
+    ).toEqual({ ok: true });
+    expect(
+      listProjects(db, { archived: false }).map((p) => [
+        p.name,
+        p.client?.name ?? null,
+      ]),
+    ).toEqual([
+      ["サイト改修", "A 社"],
+      ["サイト改修", "B 社"],
+      ["サイト改修", null],
+    ]);
+  });
+});
+
+describe("updateProjectAction（名前の重複）", () => {
+  test("移る先のクライアントに同じ名前があれば、クライアントを変えられない", async () => {
+    const a = addClient("A 社");
+    const b = addClient("B 社");
+    const siteA = addProject("サイト改修", a.id);
+    addProject("サイト改修", b.id);
+
+    const result = await updateProjectAction(
+      siteA.id,
+      {},
+      form({ ...fields, name: "サイト改修", clientId: String(b.id) }),
+    );
+
+    expect(result).toEqual({ errors: { name: errors.nameTaken } });
+    expect(getProject(db, siteA.id)?.clientId).toBe(a.id);
+    expect(refresh).not.toHaveBeenCalled();
+  });
+
+  test("別のクライアントにある名前には変えられる", async () => {
+    const a = addClient("A 社");
+    const b = addClient("B 社");
+    addProject("サイト改修", a.id);
+    const app = addProject("アプリ", b.id);
+
+    const result = await updateProjectAction(
+      app.id,
+      {},
+      form({ ...fields, name: "サイト改修", clientId: String(b.id) }),
+    );
+
+    expect(result).toEqual({ ok: true });
+    expect(getProject(db, app.id)?.name).toBe("サイト改修");
   });
 });
 

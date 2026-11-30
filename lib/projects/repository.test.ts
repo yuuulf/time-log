@@ -59,8 +59,8 @@ describe("プロジェクトの登録と一覧", () => {
   test("名前で探せる。なければ undefined", () => {
     const project = createProject(db, input, at("09:00:00"));
 
-    expect(findProjectByName(db, "社内ツール")?.id).toBe(project.id);
-    expect(findProjectByName(db, "別の名前")).toBeUndefined();
+    expect(findProjectByName(db, "社内ツール", null)?.id).toBe(project.id);
+    expect(findProjectByName(db, "別の名前", null)).toBeUndefined();
   });
 
   test("存在しない id は undefined", () => {
@@ -167,7 +167,7 @@ describe("プロジェクトのアーカイブ", () => {
     const a = createProject(db, input, at("09:00:00"));
     setProjectArchived(db, a.id, at("10:00:00"), at("10:00:00"));
 
-    expect(findProjectByName(db, input.name)?.id).toBe(a.id);
+    expect(findProjectByName(db, input.name, null)?.id).toBe(a.id);
     expect(() => createProject(db, input, at("11:00:00"))).toThrow(/UNIQUE/);
   });
 });
@@ -220,5 +220,51 @@ describe("紐づいたクライアント", () => {
       name: "C 社",
     });
     expect(getProject(db, project.id)?.client?.name).toBe("C 社");
+  });
+});
+
+describe("名前の重複はクライアントごと", () => {
+  test("同じクライアントの中だけで名前を探す", () => {
+    const a = createClient(db, { name: "A 社", note: "" }, at("09:00:00"));
+    const b = createClient(db, { name: "B 社", note: "" }, at("09:00:00"));
+    const site = createProject(
+      db,
+      { ...input, name: "サイト改修", clientId: a.id },
+      at("09:00:00"),
+    );
+
+    expect(findProjectByName(db, "サイト改修", a.id)?.id).toBe(site.id);
+    expect(findProjectByName(db, "サイト改修", b.id)).toBeUndefined();
+    expect(findProjectByName(db, "サイト改修", null)).toBeUndefined();
+  });
+
+  test("別のクライアント・クライアントなしなら同じ名前で登録でき、同じクライアントでは DB でも登録できない", () => {
+    const a = createClient(db, { name: "A 社", note: "" }, at("09:00:00"));
+    const b = createClient(db, { name: "B 社", note: "" }, at("09:00:00"));
+    createProject(
+      db,
+      { ...input, name: "サイト改修", clientId: a.id },
+      at("09:00:00"),
+    );
+    createProject(
+      db,
+      { ...input, name: "サイト改修", clientId: b.id },
+      at("09:10:00"),
+    );
+    createProject(db, { ...input, name: "サイト改修" }, at("09:20:00"));
+
+    expect(
+      listProjects(db, { archived: false }).map((p) => p.client?.name ?? null),
+    ).toEqual(["A 社", "B 社", null]);
+    expect(() =>
+      createProject(
+        db,
+        { ...input, name: "サイト改修", clientId: a.id },
+        at("09:30:00"),
+      ),
+    ).toThrow(/UNIQUE/);
+    expect(() =>
+      createProject(db, { ...input, name: "サイト改修" }, at("09:30:00")),
+    ).toThrow(/UNIQUE/);
   });
 });
