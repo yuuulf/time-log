@@ -33,11 +33,11 @@
     - 選んだら月・期間のクエリと絞り込みのクエリの URL に移ること
     - Escape で閉じること
   - コミット: 過去の記録の絞り込みのプルダウンを追加
-- [ ] 2.2 `EntryHistory` で絞り込みを解釈し、一覧（月・期間）の記録を絞り込んで読む（design「置き場所と引き継ぎ」「一覧の表示」）
+- [x] 2.2 `EntryHistory` で絞り込みを解釈し、一覧（月・期間）の記録を絞り込んで読む（design「置き場所と引き継ぎ」「一覧の表示」）
   - `HistoryContent` から `PeriodControls` の子要素としてプルダウンを出す。期間の誤りのときも出す。
   - 絞り込んで記録がないときは `filteredEmpty` を出す。
   - 週のときは絞り込みを使わない。
-  - `HistoryContent.test.tsx`・`app/history/page.test.tsx` でテストすること:
+  - `HistoryContent.test.tsx` でテストすること（`EntryHistory` は DB を読むサーバー部品で Vitest では描けないため、URL の解釈は 1.2 の `filter.test.ts`、記録の絞り込みは 1.3 の `repository.test.ts` で確かめる）:
     - プルダウンの表示
     - 絞り込んだ一覧と日ごとの合計時間
     - 記録がないときの文言

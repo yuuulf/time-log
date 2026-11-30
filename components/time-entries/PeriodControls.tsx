@@ -1,5 +1,6 @@
 import { CalendarDays, ChevronLeft, ChevronRight, Search } from "lucide-react";
 import Form from "next/form";
+import type { ReactNode } from "react";
 import { IconButton } from "@/components/ui/IconButton";
 import { IconLink } from "@/components/ui/IconLink";
 import { TextButton, TextLink } from "@/components/ui/TextButton";
@@ -11,14 +12,17 @@ const t = messages.history;
 
 /**
  * 期間の切り替え。月の切り替え（期間の指定中は「月ごとの表示」）と期間の入力欄を並べる。
- * リンクとフォームの行き先は basePath（「/history」「/summary」など）
+ * リンクとフォームの行き先は basePath（「/history」「/summary」など）。
+ * children は同じ行の最後に置く（「過去の記録」の絞り込みなど）
  */
 export function PeriodControls({
   view,
   basePath,
+  children,
 }: {
   view: HistoryView;
   basePath: string;
+  children?: ReactNode;
 }) {
   return (
     // 下の内容に使える縦の幅を広げるため、月の切り替えと期間の入力欄を 1 行に並べる（幅が足りなければ折り返す）
@@ -61,6 +65,7 @@ export function PeriodControls({
         values={view.mode === "month" ? { from: "", to: "" } : view.values}
         error={view.mode === "rangeError" ? view.error : undefined}
       />
+      {children}
     </div>
   );
 }
