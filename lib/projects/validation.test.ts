@@ -6,7 +6,7 @@ const errors = messages.projects.errors;
 const valid = {
   name: "社内ツール",
   color: "teal",
-  clientName: "",
+  clientId: "",
   description: "",
 };
 
@@ -16,7 +16,7 @@ describe("validateProjectInput", () => {
       validateProjectInput({
         name: "  A 社サイト改修 ",
         color: "blue",
-        clientName: " A 社 ",
+        clientId: " 3 ",
         description: " 2026 年度 ",
       }),
     ).toEqual({
@@ -24,21 +24,21 @@ describe("validateProjectInput", () => {
       value: {
         name: "A 社サイト改修",
         color: "blue",
-        clientName: "A 社",
+        clientId: 3,
         description: "2026 年度",
       },
     });
   });
 
-  test("クライアント名と説明は省略できる", () => {
+  test("クライアントと説明は省略できる（クライアントなしは null）", () => {
     expect(
-      validateProjectInput({ ...valid, clientName: null, description: null }),
+      validateProjectInput({ ...valid, clientId: null, description: null }),
     ).toEqual({
       ok: true,
       value: {
         name: "社内ツール",
         color: "teal",
-        clientName: "",
+        clientId: null,
         description: "",
       },
     });
@@ -71,28 +71,27 @@ describe("validateProjectInput", () => {
     });
   });
 
-  test("クライアント名は 100 文字、説明は 1000 文字まで", () => {
+  test("説明は 1000 文字まで", () => {
     expect(
-      validateProjectInput({
-        ...valid,
-        clientName: "a".repeat(100),
-        description: "a".repeat(1000),
-      }).ok,
+      validateProjectInput({ ...valid, description: "a".repeat(1000) }).ok,
     ).toBe(true);
     expect(
-      validateProjectInput({
-        ...valid,
-        clientName: "a".repeat(101),
-        description: "a".repeat(1001),
-      }),
+      validateProjectInput({ ...valid, description: "a".repeat(1001) }),
     ).toEqual({
       ok: false,
-      errors: {
-        clientName: errors.clientNameTooLong,
-        description: errors.descriptionTooLong,
-      },
+      errors: { description: errors.descriptionTooLong },
     });
   });
+
+  test.each([["0"], ["-1"], ["1.5"], ["abc"], ["99999999999999999999"]])(
+    "クライアントの id が正の整数でない（%j）ならエラー",
+    (clientId) => {
+      expect(validateProjectInput({ ...valid, clientId })).toEqual({
+        ok: false,
+        errors: { clientId: errors.clientUnavailable },
+      });
+    },
+  );
 });
 
 describe("parseProjectId", () => {

@@ -14,13 +14,14 @@ import {
   ProjectFields,
   type ProjectFieldValues,
 } from "./ProjectFields";
+import type { ProjectClient } from "./types";
 
 const t = messages.projects;
 
 const emptyValues: ProjectFieldValues = {
   name: "",
   color: DEFAULT_PROJECT_COLOR,
-  clientName: "",
+  clientId: "",
   description: "",
 };
 
@@ -28,7 +29,12 @@ const emptyValues: ProjectFieldValues = {
  * プロジェクトの登録画面のフォーム。詳細画面と同じ並びで、「作成」で作成して一覧に戻る。
  * 入力エラーのときは作成せず、入力した値を残す
  */
-export function ProjectForm() {
+export function ProjectForm({
+  clients,
+}: {
+  /** クライアントの選択肢（アーカイブしていないもの、登録順） */
+  clients: ProjectClient[];
+}) {
   const id = useId();
   const router = useRouter();
   const [values, setValues] = useState(emptyValues);
@@ -64,6 +70,8 @@ export function ProjectForm() {
         errors={errors}
         onChange={(field, value) => setValues({ ...values, [field]: value })}
         onColorChange={(color) => setValues({ ...values, color })}
+        clients={clients}
+        onClientChange={(clientId) => setValues({ ...values, clientId })}
         named
       />
       {errors.form && (

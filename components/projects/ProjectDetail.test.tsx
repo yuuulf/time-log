@@ -14,24 +14,30 @@ const t = messages.projects;
 beforeEach(() => {
   vi.mocked(updateProjectAction).mockReset().mockResolvedValue({ ok: true });
 });
+const clients = [
+  { id: 1, name: "自社" },
+  { id: 2, name: "A 社" },
+];
 const project = {
   id: 3,
   name: "社内ツール",
   color: "violet",
-  clientName: "自社",
+  client: { id: 1, name: "自社" },
   description: "社内向けの管理ツール",
 };
+const clientButton = (name: string) =>
+  screen.getByRole("button", { name: t.clientButton(name) });
 const input = (label: string) =>
   screen.getByLabelText<HTMLInputElement | HTMLTextAreaElement>(label);
 
 test("見出しにプロジェクト名を出し、全項目と一覧へ戻るリンクを表示する", () => {
-  render(<ProjectDetail project={project} />);
+  render(<ProjectDetail project={project} clients={clients} />);
 
   expect(
     screen.getByRole("heading", { level: 1, name: "社内ツール" }),
   ).toBeDefined();
   expect(input(t.name).value).toBe("社内ツール");
-  expect(input(t.clientName).value).toBe("自社");
+  expect(clientButton("自社").textContent).toBe("自社");
   expect(input(t.description).value).toBe("社内向けの管理ツール");
   // 説明の欄は 8 行分の高さ
   expect(input(t.description).getAttribute("rows")).toBe("8");
@@ -48,11 +54,21 @@ test("見出しにプロジェクト名を出し、全項目と一覧へ戻る�
   ).toBe("/projects");
 });
 
+test("クライアントが紐づいていなければ「クライアントなし」を表示する", () => {
+  render(
+    <ProjectDetail project={{ ...project, client: null }} clients={clients} />,
+  );
+
+  expect(clientButton(t.noClient).textContent).toBe(t.noClient);
+});
+
 test("アーカイブしたプロジェクトなら、見出しの下にその旨を表示する", () => {
-  const { rerender } = render(<ProjectDetail project={project} />);
+  const { rerender } = render(
+    <ProjectDetail project={project} clients={clients} />,
+  );
   expect(screen.queryByText(t.archived.notice)).toBeNull();
 
-  rerender(<ProjectDetail project={project} archived />);
+  rerender(<ProjectDetail project={project} clients={clients} archived />);
   expect(screen.getByText(t.archived.notice)).toBeDefined();
   // アーカイブしていても編集できる
   expect(input(t.name).hasAttribute("disabled")).toBe(false);
@@ -78,7 +94,7 @@ const radio = (color: Parameters<typeof projectColorName>[0]) =>
 
 describe("その場の編集", () => {
   test("名前を変えてフォーカスが外れたら、今の値をすべて送る", async () => {
-    render(<ProjectDetail project={project} />);
+    render(<ProjectDetail project={project} clients={clients} />);
 
     fireEvent.change(input(t.name), { target: { value: "社内ツール開発" } });
     fireEvent.blur(input(t.name));
@@ -89,13 +105,13 @@ describe("その場の編集", () => {
     expect(Object.fromEntries(formData)).toEqual({
       name: "社内ツール開発",
       color: "violet",
-      clientName: "自社",
+      clientId: "1",
       description: "社内向けの管理ツール",
     });
   });
 
   test("値を変えずにフォーカスが外れても送らない", () => {
-    render(<ProjectDetail project={project} />);
+    render(<ProjectDetail project={project} clients={clients} />);
 
     fireEvent.focus(input(t.description));
     fireEvent.blur(input(t.description));
@@ -103,20 +119,80 @@ describe("その場の編集", () => {
     expect(updateProjectAction).not.toHaveBeenCalled();
   });
 
-  test("名前・クライアント名は Enter で確定して送る", async () => {
-    render(<ProjectDetail project={project} />);
-    const clientName = input(t.clientName);
-    clientName.focus();
+  test("名前は Enter で確定して送る", async () => {
+    render(<ProjectDetail project={project} clients={clients} />);
+    const name = input(t.name);
+    name.focus();
 
-    fireEvent.change(clientName, { target: { value: "情報システム部" } });
-    fireEvent.keyDown(clientName, { key: "Enter" });
+    fireEvent.change(name, { target: { value: "社内ツール開発" } });
+    fireEvent.keyDown(name, { key: "Enter" });
 
     await vi.waitFor(() => expect(updateProjectAction).toHaveBeenCalledOnce());
-    expect(lastSent().formData.get("clientName")).toBe("情報システム部");
+    expect(lastSent().formData.get("name")).toBe("社内ツール開発");
+  });
+
+  test("クライアントは選んだら送る", async () => {
+    render(<ProjectDetail project={project} clients={clients} />);
+
+    fireEvent.click(clientButton("自社"));
+    fireEvent.click(screen.getByRole("option", { name: "A 社" }));
+
+    await vi.waitFor(() => expect(updateProjectAction).toHaveBeenCalledOnce());
+    expect(lastSent().formData.get("clientId")).toBe("2");
+    expect(clientButton("A 社")).toBeDefined();
+  });
+
+  test("「クライアントなし」を選ぶと空のクライアントを送る", async () => {
+    render(<ProjectDetail project={project} clients={clients} />);
+
+    fireEvent.click(clientButton("自社"));
+    fireEvent.click(screen.getByRole("option", { name: t.noClient }));
+
+    await vi.waitFor(() => expect(updateProjectAction).toHaveBeenCalledOnce());
+    expect(lastSent().formData.get("clientId")).toBe("");
+  });
+
+  test("アーカイブしたクライアントが紐づいていれば、名前を出すが選択肢には出さず、そのまま説明を保存できる", async () => {
+    render(
+      <ProjectDetail
+        project={{ ...project, client: { id: 9, name: "C 社" } }}
+        clients={clients}
+      />,
+    );
+
+    fireEvent.click(clientButton("C 社"));
+    expect(screen.getAllByRole("option").map((o) => o.textContent)).toEqual([
+      t.noClient,
+      "自社",
+      "A 社",
+    ]);
+    fireEvent.keyDown(screen.getAllByRole("option")[0], { key: "Escape" });
+
+    fireEvent.change(input(t.description), { target: { value: "新しい説明" } });
+    fireEvent.blur(input(t.description));
+
+    await vi.waitFor(() => expect(updateProjectAction).toHaveBeenCalledOnce());
+    expect(lastSent().formData.get("clientId")).toBe("9");
+    expect(lastSent().formData.get("description")).toBe("新しい説明");
+  });
+
+  test("選んだクライアントが見つからなければ理由を表示する", async () => {
+    vi.mocked(updateProjectAction).mockResolvedValue({
+      errors: { clientId: t.errors.clientUnavailable },
+    });
+    render(<ProjectDetail project={project} clients={clients} />);
+
+    fireEvent.click(clientButton("自社"));
+    fireEvent.click(screen.getByRole("option", { name: "A 社" }));
+
+    expect((await screen.findByRole("alert")).textContent).toBe(
+      t.errors.clientUnavailable,
+    );
+    expect(clientButton("A 社").getAttribute("aria-invalid")).toBe("true");
   });
 
   test("変換中の Enter では確定も保存もしない", () => {
-    render(<ProjectDetail project={project} />);
+    render(<ProjectDetail project={project} clients={clients} />);
     const name = input(t.name);
     name.focus();
 
@@ -128,7 +204,7 @@ describe("その場の編集", () => {
   });
 
   test("変換中の Escape では元に戻さない", () => {
-    render(<ProjectDetail project={project} />);
+    render(<ProjectDetail project={project} clients={clients} />);
     const name = input(t.name);
     name.focus();
 
@@ -140,7 +216,7 @@ describe("その場の編集", () => {
   });
 
   test("説明の Enter では送らない（改行のため）", () => {
-    render(<ProjectDetail project={project} />);
+    render(<ProjectDetail project={project} clients={clients} />);
     const description = input(t.description);
     description.focus();
 
@@ -152,7 +228,7 @@ describe("その場の編集", () => {
   });
 
   test("Escape で保存済みの値に戻し、送らない", () => {
-    render(<ProjectDetail project={project} />);
+    render(<ProjectDetail project={project} clients={clients} />);
     const name = input(t.name);
     name.focus();
 
@@ -164,7 +240,7 @@ describe("その場の編集", () => {
   });
 
   test("色は選んだら送る", async () => {
-    render(<ProjectDetail project={project} />);
+    render(<ProjectDetail project={project} clients={clients} />);
 
     fireEvent.click(radio("teal"));
 
@@ -177,7 +253,7 @@ describe("その場の編集", () => {
     vi.mocked(updateProjectAction).mockResolvedValue({
       errors: { name: t.errors.nameTaken },
     });
-    render(<ProjectDetail project={project} />);
+    render(<ProjectDetail project={project} clients={clients} />);
     const name = input(t.name);
 
     fireEvent.change(name, { target: { value: "A 社サイト改修" } });
@@ -194,7 +270,7 @@ describe("その場の編集", () => {
     vi.mocked(updateProjectAction).mockResolvedValue({
       errors: { name: t.errors.nameRequired },
     });
-    render(<ProjectDetail project={project} />);
+    render(<ProjectDetail project={project} clients={clients} />);
     fireEvent.change(input(t.name), { target: { value: "" } });
     fireEvent.blur(input(t.name));
     await screen.findByRole("alert");
@@ -210,7 +286,7 @@ describe("その場の編集", () => {
     vi.mocked(updateProjectAction).mockResolvedValue({
       errors: { form: t.errors.notFound },
     });
-    render(<ProjectDetail project={project} />);
+    render(<ProjectDetail project={project} clients={clients} />);
 
     fireEvent.click(radio("teal"));
 
@@ -220,20 +296,27 @@ describe("その場の編集", () => {
   });
 
   test("保存の後にプロジェクトが新しくなったら、編集中でない欄だけを合わせる", () => {
-    const { rerender } = render(<ProjectDetail project={project} />);
+    const { rerender } = render(
+      <ProjectDetail project={project} clients={clients} />,
+    );
     // 名前を保存したあと、説明を編集している途中
     fireEvent.change(input(t.name), { target: { value: "社内ツール開発" } });
     fireEvent.change(input(t.description), { target: { value: "書きかけ" } });
 
     rerender(
       <ProjectDetail
-        project={{ ...project, name: "社内ツール開発", clientName: "自社 IT" }}
+        project={{
+          ...project,
+          name: "社内ツール開発",
+          client: { id: 2, name: "A 社" },
+        }}
+        clients={clients}
       />,
     );
 
     expect(input(t.name).value).toBe("社内ツール開発");
     expect(input(t.description).value).toBe("書きかけ");
-    expect(input(t.clientName).value).toBe("自社 IT");
+    expect(clientButton("A 社")).toBeDefined();
     expect(
       screen.getByRole("heading", { level: 1, name: "社内ツール開発" }),
     ).toBeDefined();
@@ -241,7 +324,7 @@ describe("その場の編集", () => {
 });
 
 test("見出しはほかのページと同じ 20px の太字", () => {
-  render(<ProjectDetail project={project} />);
+  render(<ProjectDetail project={project} clients={clients} />);
 
   expect(
     screen.getByRole("heading", { level: 1, name: "社内ツール" }).className,

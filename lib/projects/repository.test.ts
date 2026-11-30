@@ -18,7 +18,7 @@ const at = (time: string) => new Date(`2026-11-19T${time}+09:00`);
 const input = {
   name: "社内ツール",
   color: "teal" as const,
-  clientName: "",
+  clientId: null,
   description: "",
 };
 
@@ -31,11 +31,7 @@ beforeEach(() => {
 describe("プロジェクトの登録と一覧", () => {
   test("登録したプロジェクトを登録した順に返す", () => {
     createProject(db, { ...input, name: "社内ツール" }, at("09:00:00"));
-    createProject(
-      db,
-      { ...input, name: "A 社サイト改修", clientName: "A 社" },
-      at("10:00:00"),
-    );
+    createProject(db, { ...input, name: "A 社サイト改修" }, at("10:00:00"));
 
     expect(listProjects(db, { archived: false }).map((p) => p.name)).toEqual([
       "社内ツール",
@@ -46,14 +42,14 @@ describe("プロジェクトの登録と一覧", () => {
   test("登録すると、入力した値と登録時刻を持つ", () => {
     const project = createProject(
       db,
-      { ...input, clientName: "A 社", description: "説明" },
+      { ...input, description: "説明" },
       at("09:00:00"),
     );
 
     expect(getProject(db, project.id)).toMatchObject({
       name: "社内ツール",
       color: "teal",
-      clientName: "A 社",
+      clientId: null,
       description: "説明",
       createdAt: at("09:00:00"),
       updatedAt: at("09:00:00"),

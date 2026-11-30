@@ -3,23 +3,25 @@
 import type { FocusEventHandler, KeyboardEventHandler } from "react";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
+import { ClientPicker } from "@/components/clients/ClientPicker";
 import { fieldFocusClassName } from "@/components/ui/fieldStyles";
 import { messages } from "@/lib/messages";
 import type { ProjectColor } from "@/lib/projects/colors";
 import { ProjectColorPicker } from "./ProjectColorPicker";
+import type { ProjectClient } from "./types";
 
 const t = messages.projects;
 
-/** プロジェクトの項目の値 */
+/** プロジェクトの項目の値。clientId は選んだクライアントの id の文字（クライアントなしなら空） */
 export type ProjectFieldValues = {
   name: string;
   color: string;
-  clientName: string;
+  clientId: string;
   description: string;
 };
 
 /** 文字で入力する項目 */
-export type ProjectTextField = "name" | "clientName" | "description";
+export type ProjectTextField = "name" | "description";
 
 type TextElement = HTMLInputElement | HTMLTextAreaElement;
 
@@ -37,6 +39,12 @@ type Props = {
   errors: Partial<Record<keyof ProjectFieldValues, string>>;
   onChange: (field: ProjectTextField, value: string) => void;
   onColorChange: (color: ProjectColor) => void;
+  /** クライアントの選択肢（アーカイブしていないもの、登録順） */
+  clients: ProjectClient[];
+  /** 保存済みの紐づいたクライアント。アーカイブ済みで選択肢にないときも名前を出すために渡す */
+  savedClient?: ProjectClient | null;
+  /** クライアントを選んだときに呼ぶ。クライアントなしなら空の文字 */
+  onClientChange: (clientId: string) => void;
   fieldProps?: (field: ProjectTextField) => ProjectFieldExtraProps;
   /** true なら欄に name を付ける（フォームで送るとき） */
   named?: boolean;
@@ -55,16 +63,27 @@ export function BackLink() {
   );
 }
 
-/** プロジェクトの項目（名前・色・クライアント名・説明）の並び。詳細画面と登録画面で共通 */
+/** プロジェクトの項目（名前・色・クライアント・説明）の並び。詳細画面と登録画面で共通 */
 export function ProjectFields({
   idPrefix,
   values,
   errors,
   onChange,
   onColorChange,
+  clients,
+  savedClient = null,
+  onClientChange,
   fieldProps,
   named = false,
 }: Props) {
+  // 選んだクライアント。選択肢になければ（アーカイブ済み）保存済みのクライアント
+  const selectedClient =
+    values.clientId === ""
+      ? null
+      : (clients.find((c) => String(c.id) === values.clientId) ??
+        (savedClient && String(savedClient.id) === values.clientId
+          ? savedClient
+          : null));
   const describedBy = (field: keyof ProjectFieldValues) =>
     errors[field] ? `${idPrefix}-${field}-error` : undefined;
   const errorText = (field: keyof ProjectFieldValues) =>
@@ -113,13 +132,26 @@ export function ProjectFields({
         {errorText("color")}
       </ProjectColorPicker>
       <div className="space-y-1">
-        {label("clientName", t.clientName)}
-        <input
-          type="text"
-          placeholder={t.clientNamePlaceholder}
-          {...props("clientName")}
+        <label
+          htmlFor={`${idPrefix}-clientId`}
+          className="block text-sm text-muted"
+        >
+          {t.client}
+        </label>
+        <ClientPicker
+          id={`${idPrefix}-clientId`}
+          value={selectedClient}
+          clients={clients}
+          onChange={(clientId) =>
+            onClientChange(clientId === null ? "" : String(clientId))
+          }
+          aria-invalid={errors.clientId ? true : undefined}
+          aria-describedby={describedBy("clientId")}
         />
-        {errorText("clientName")}
+        {named && (
+          <input type="hidden" name="clientId" value={values.clientId} />
+        )}
+        {errorText("clientId")}
       </div>
       <div className="space-y-1">
         {label("description", t.description)}

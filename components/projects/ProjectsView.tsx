@@ -8,11 +8,11 @@ export async function ProjectsView() {
   // better-sqlite3 は同期 API のため、プリレンダーではなくリクエスト時に読むよう明示する
   await connection();
   const projects = listProjects(getDb(), { archived: false }).map(
-    ({ id, name, color, clientName, description }) => ({
+    ({ id, name, color, client, description }) => ({
       id,
       name,
       color,
-      clientName,
+      client,
       description,
     }),
   );

@@ -3,11 +3,12 @@ import { expect, test, vi } from "vitest";
 import * as page from "./page";
 import NewProjectPage from "./page";
 
-vi.mock("@/components/projects/ProjectForm", () => ({
-  ProjectForm: () => <div data-testid="project-form" />,
+// ProjectFormView は DB を読む async の Server Component で、Vitest では描画できないため差し替える
+vi.mock("@/components/projects/ProjectFormView", () => ({
+  ProjectFormView: () => <div data-testid="project-form" />,
 }));
 
-test("作成のフォームを置き、タイトルは「プロジェクトの作成」にする", () => {
+test("作成のフォームを置く", () => {
   render(<NewProjectPage />);
 
   expect(screen.getByRole("main")).toBeDefined();

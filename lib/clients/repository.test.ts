@@ -8,6 +8,7 @@ import {
   deleteClient,
   findClientByName,
   getClient,
+  listClientOptions,
   listClients,
   listProjectsOfClient,
   setClientArchived,
@@ -180,5 +181,19 @@ describe("クライアントに紐づいたプロジェクト", () => {
   test("紐づいたプロジェクトがなければ空", () => {
     const a = createClient(db, { name: "A 社", note: "" }, at("09:00:00"));
     expect(listProjectsOfClient(db, a.id)).toEqual([]);
+  });
+});
+
+describe("プロジェクトのクライアントの選択肢", () => {
+  test("アーカイブしていないクライアントの id と名前を登録した順に返す", () => {
+    const a = createClient(db, { name: "A 社", note: "備考" }, at("09:00:00"));
+    const b = createClient(db, { name: "B 社", note: "" }, at("09:10:00"));
+    const c = createClient(db, { name: "C 社", note: "" }, at("09:20:00"));
+    setClientArchived(db, c.id, at("10:00:00"), at("10:00:00"));
+
+    expect(listClientOptions(db)).toEqual([
+      { id: a.id, name: "A 社" },
+      { id: b.id, name: "B 社" },
+    ]);
   });
 });

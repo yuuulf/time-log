@@ -168,7 +168,7 @@ describe("プロジェクト", () => {
   const addProject = (name: string) =>
     createProject(
       db,
-      { name, color: "teal", clientName: "", description: "" },
+      { name, color: "teal", clientId: null, description: "" },
       now,
     );
 
@@ -280,7 +280,7 @@ describe("追加", () => {
   test("プロジェクトを紐づけて保存する", async () => {
     const project = createProject(
       db,
-      { name: "社内ツール", color: "teal", clientName: "", description: "" },
+      { name: "社内ツール", color: "teal", clientId: null, description: "" },
       now,
     );
 

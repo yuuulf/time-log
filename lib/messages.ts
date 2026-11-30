@@ -82,8 +82,6 @@ export const messages = {
     listHeading: "プロジェクトの一覧",
     name: "プロジェクト名",
     color: "色",
-    clientName: "クライアント名",
-    clientNamePlaceholder: "クライアント名（省略できます）",
     client: "クライアント",
     noClient: "クライアントなし",
     /** クライアントのプルダウンのボタンの名前（読み上げ用） */
@@ -129,7 +127,8 @@ export const messages = {
       nameRequired: "プロジェクト名を入力してください。",
       nameTooLong: "プロジェクト名は100文字以内で入力してください。",
       nameTaken: "同じ名前のプロジェクトがあります。",
-      clientNameTooLong: "クライアント名は100文字以内で入力してください。",
+      clientUnavailable:
+        "選んだクライアントが見つかりません。ページを読み込み直してください。",
       descriptionTooLong: "説明は1000文字以内で入力してください。",
       colorRequired: "色を選んでください。",
       inUse: "記録が紐づいているため、このプロジェクトは削除できません。",

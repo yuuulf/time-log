@@ -10,11 +10,11 @@ vi.mock("@/lib/projects/actions", () => ({
 }));
 
 const t = messages.projects;
-const project = (id: number, name: string, clientName = "") => ({
+const project = (id: number, name: string, clientName?: string) => ({
   id,
   name,
   color: "teal",
-  clientName,
+  client: clientName ? { id: id * 10, name: clientName } : null,
 });
 
 test("アーカイブしたプロジェクトを渡した順に、名前のリンクとクライアント名付きで並べる", () => {

@@ -21,6 +21,16 @@ export function listClients(
     .all();
 }
 
+/** プロジェクトのクライアントの選択肢。アーカイブしていないクライアントの id と名前を登録した順に返す */
+export function listClientOptions(db: Db): { id: number; name: string }[] {
+  return db
+    .select({ id: clients.id, name: clients.name })
+    .from(clients)
+    .where(isNull(clients.archivedAt))
+    .orderBy(asc(clients.id))
+    .all();
+}
+
 /** クライアントを 1 件返す。なければ undefined */
 export function getClient(db: Db, id: number): Client | undefined {
   return db.select().from(clients).where(eq(clients.id, id)).get();
