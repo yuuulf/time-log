@@ -18,7 +18,7 @@
 ## 3. プロジェクトのクライアントを選択式にする
 
 - [x] 3.1 `components/clients/ClientPicker.tsx` を作る（design「プロジェクトのクライアントの選択」）。`ClientPicker.test.tsx` で選択肢の順（「クライアントなし」が先頭）、選ぶと `onChange` が呼ばれる、キーボード操作、選択肢にないアーカイブ済みのクライアントがボタンに表示されることをテストする（コミット: クライアントのプルダウンを追加）
-- [ ] 3.2 `lib/projects/repository.ts` の `listProjects`・`getProject` で、紐づいたクライアント（`{ id, name } | null`）を合わせて返す。`repository.test.ts` でクライアントあり・なし・アーカイブ済みのクライアントの場合をテストする（コミット: プロジェクトに紐づいたクライアントを読む）
+- [x] 3.2 `lib/projects/repository.ts` の `listProjects`・`getProject` で、紐づいたクライアント（`{ id, name } | null`）を合わせて返す。`repository.test.ts` でクライアントあり・なし・アーカイブ済みのクライアントの場合をテストする（コミット: プロジェクトに紐づいたクライアントを読む）
 - [ ] 3.3 プロジェクトのクライアントを `clientId` での選択に切り替える: `validateProjectInput` の `clientName` を `clientId` に、actions でクライアントの存在とアーカイブを確かめる（今のアーカイブ済みのクライアントのままは保存できる、外部キーの違反も同じ文言）、`ProjectFields`（`ClientPicker` と hidden の `clientId`）・`ProjectForm`（選択肢を渡す `ProjectFormView` と `app/projects/new/page.tsx` の `<Suspense>`）・`ProjectDetail`（選んだときに保存）・`ProjectItem` と一覧の View（クライアント名の表示）を直し、`messages.projects` のクライアント名の文言を入れ替える。`validation.test.ts`・`actions.test.ts`・`ProjectFields.test.tsx`・`ProjectForm.test.tsx`・`ProjectDetail.test.tsx`・`ProjectItem.test.tsx` などで spec の projects の差分のシナリオをテストする（コミット: プロジェクトのクライアントを選択式にする）
 - [ ] 3.4 `projects.client_name` を schema から外し、`npm run db:generate` で `0004_drop_project_client_name` を作る。`migrations.test.ts` に、`0004` の後もプロジェクトと紐づけが残ることを加え、`npm test`・`npm run typecheck` が通ることを確かめる（コミット: プロジェクトのクライアント名の列を削除）
 
