@@ -22,7 +22,7 @@
 
 ## 2. 過去の記録の画面
 
-- [ ] 2.1 `components/time-entries/EntryFilterPicker.tsx` を作り、`lib/messages.ts` に文言を足す（design「プルダウン」）
+- [x] 2.1 `components/time-entries/EntryFilterPicker.tsx` を作り、`lib/messages.ts` に文言を足す（design「プルダウン」）
   - 文言: 「すべて」「クライアントなし」「（すべて）」の形、ボタンの名前、`filteredEmpty`
   - `EntryFilterPicker.test.tsx` でテストすること:
     - 選択肢の並び・見出し（group の名前）
