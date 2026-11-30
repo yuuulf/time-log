@@ -2,7 +2,7 @@
 
 ## 1. プロジェクト名の重複をクライアントごとにする
 
-- [ ] 1.1 `lib/db/schema.ts` の `projects_name_idx` を `(ifnull(client_id, 0), name)` の一意インデックス `projects_client_name_idx` に置き換え、`npm run db:generate` で `0005` のマイグレーションを作る（design「一意インデックス」）。`lib/db/migrations.test.ts` で、`0005` の後に別のクライアントでの同じ名前は入り、同じクライアント・クライアントなしどうしの同じ名前は入らないことを確かめる（コミット: プロジェクト名の一意インデックスをクライアントごとにする）
+- [x] 1.1 `lib/db/schema.ts` の `projects_name_idx` をクライアント（なしは 0）と名前の組の一意インデックス `projects_client_name_idx` に置き換え、`npm run db:generate` で `0005` のマイグレーションを作る（design「一意インデックス」）。`lib/db/migrations.test.ts` で、`0005` の後に別のクライアントでの同じ名前は入り、同じクライアント・クライアントなしどうしの同じ名前は入らないことを確かめる（コミット: プロジェクト名の一意インデックスをクライアントごとにする）
 - [ ] 1.2 `findProjectByName` にクライアントを渡し、`createProjectAction`・`updateProjectAction` の重複の判定を保存するクライアントの中で行う（design「重複の判定」）。`repository.test.ts`・`actions.test.ts` で、別のクライアント・クライアントなしとクライアントありなら同じ名前で作れる、同じクライアント・クライアントなしどうしでは作れない、クライアントを変えた先に同じ名前があれば保存しない、アーカイブしたプロジェクトとも重複を判定することをテストする（コミット: プロジェクト名の重複を同じクライアントの中で判定する）
 
 ## 2. 記録のプロジェクトにクライアントを付ける

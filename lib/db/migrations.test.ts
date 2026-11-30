@@ -124,3 +124,27 @@ test("0004_drop_project_client_name: クライアント名の列を消しても�
   // 外部キーも残っている
   expect(() => sqlite.exec("DELETE FROM clients")).toThrow(/FOREIGN KEY/);
 });
+
+test("0005_project_name_per_client: プロジェクト名はクライアントごとに一意で、クライアントなしどうしも重複できない", () => {
+  for (const entry of journal.entries) {
+    if (entry.tag === "0005_project_name_per_client") break;
+    apply(entry.tag);
+  }
+  sqlite.exec(
+    "INSERT INTO clients (name, created_at, updated_at) VALUES ('A 社', 0, 0), ('B 社', 0, 0)",
+  );
+  const insert = sqlite.prepare(
+    "INSERT INTO projects (name, color, client_id, description, created_at, updated_at) VALUES (?, 'teal', ?, '', 0, 0)",
+  );
+  insert.run("サイト改修", 1);
+  insert.run("社内ツール", null);
+
+  apply("0005_project_name_per_client");
+
+  // 別のクライアント・クライアントなしなら同じ名前を入れられる
+  expect(() => insert.run("サイト改修", 2)).not.toThrow();
+  expect(() => insert.run("サイト改修", null)).not.toThrow();
+  // 同じクライアント・クライアントなしどうしでは入れられない
+  expect(() => insert.run("サイト改修", 1)).toThrow(/UNIQUE/);
+  expect(() => insert.run("社内ツール", null)).toThrow(/UNIQUE/);
+});

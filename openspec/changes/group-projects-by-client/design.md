@@ -22,7 +22,8 @@
 
 ### 一意インデックス: クライアント（なしは 0）と名前の組にする
 
-- `projects_name_idx` を消し、`projects_client_name_idx` を `(ifnull(client_id, 0), name)` の式に張る（schema では `uniqueIndex(...).on(sql\`ifnull(${table.clientId}, 0)\`, table.name)`）。`clients.id` は 1 から始まるので 0 と重ならない
+- `projects_name_idx` を消し、`projects_client_name_idx` を「クライアントの id（なしは 0）」と `name` の組の式に張る。`clients.id` は 1 から始まるので 0 と重ならない
+- 式は `ifnull(client_id, 0)` ではなく `(CASE WHEN client_id IS NULL THEN 0 ELSE client_id END)` で書く。drizzle-kit がインデックスの式をカンマで区切って壊れた SQL を出すため（実装中に分かった）
 - `npm run db:generate` で `0005` のマイグレーションを作る。今のデータは名前の一意性を満たしているので、新しいインデックスも必ず満たす（データの移し替えは要らない）
 - 代案: `(client_id, name)` の普通の一意インデックス → クライアントなし（NULL）どうしの重複を DB で防げないため採らない
 
