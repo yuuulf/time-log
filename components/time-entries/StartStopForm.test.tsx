@@ -144,6 +144,47 @@ describe("プロジェクト", () => {
     expect(options[0].getAttribute("aria-selected")).toBe("true");
   });
 
+  test("選択肢はクライアントごとにまとまり、同じ名前でも選んだクライアントのプロジェクトを送る", async () => {
+    render(
+      <StartStopForm
+        running={null}
+        suggestions={[]}
+        projects={[
+          ...projects,
+          {
+            id: 3,
+            name: "サイト改修",
+            color: "red",
+            client: { id: 1, name: "A 社" },
+          },
+          {
+            id: 4,
+            name: "サイト改修",
+            color: "green",
+            client: { id: 2, name: "B 社" },
+          },
+        ]}
+      />,
+    );
+
+    fireEvent.click(picker(t.noProject));
+    expect(screen.getAllByRole("group")).toEqual([
+      screen.getByRole("group", { name: "A 社" }),
+      screen.getByRole("group", { name: "B 社" }),
+    ]);
+    fireEvent.click(
+      within(screen.getByRole("group", { name: "B 社" })).getByRole("option", {
+        name: "サイト改修",
+      }),
+    );
+    fireEvent.click(screen.getByRole("button", { name: t.actions.start }));
+
+    await vi.waitFor(() => expect(startEntryAction).toHaveBeenCalledOnce());
+    expect(vi.mocked(startEntryAction).mock.calls[0][1].get("projectId")).toBe(
+      "4",
+    );
+  });
+
   test("選んだプロジェクトを送り、開始できたら「プロジェクトなし」に戻す", async () => {
     render(
       <StartStopForm running={null} suggestions={[]} projects={projects} />,
