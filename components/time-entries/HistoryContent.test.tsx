@@ -399,6 +399,32 @@ describe("絞り込み", () => {
     ).toBe("/history?week=2026-10-26");
   });
 
+  test.each([
+    [
+      { month: "2026-10", project: "11" },
+      "/history/export?month=2026-10&project=11",
+    ],
+    [
+      { from: "2026-10-01", to: "2026-10-15", client: "none" },
+      "/history/export?from=2026-10-01&to=2026-10-15&client=none",
+    ],
+    [{ month: "2026-10", project: "99" }, "/history/export?month=2026-10"],
+  ])("%j の CSV のリンクは %s", (params, href) => {
+    renderFiltered(params);
+
+    expect(
+      screen.getByRole("link", { name: t.csv.export }).getAttribute("href"),
+    ).toBe(href);
+  });
+
+  test("週のカレンダーの CSV のリンクは、URL に絞り込みがあっても週の期間だけ", () => {
+    renderFiltered({ week: "2026-11-09", project: "11" });
+
+    expect(
+      screen.getByRole("link", { name: t.csv.export }).getAttribute("href"),
+    ).toBe("/history/export?from=2026-11-09&to=2026-11-15");
+  });
+
   test("週のカレンダーには絞り込みのプルダウンを出さない", () => {
     renderFiltered({ week: "2026-11-09", project: "11" });
     expect(screen.queryByRole("button", { name: /^絞り込み：/ })).toBeNull();

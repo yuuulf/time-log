@@ -236,8 +236,14 @@ export const messages = {
         "プロジェクト",
         "クライアント",
       ],
-      /** ダウンロードするファイルの名前（例: 「記録 2026年11月.csv」） */
-      filename: (heading: string) => `記録 ${heading}.csv`,
+      /**
+       * ダウンロードするファイルの名前（例: 「記録 2026年11月.csv」）。
+       * 絞り込んでいれば、その名前を後ろに付ける（例: 「記録 2026年11月 A 社.csv」）
+       */
+      filename: (heading: string, filterName?: string) =>
+        filterName
+          ? `記録 ${heading} ${filterName}.csv`
+          : `記録 ${heading}.csv`,
     },
     errors: {
       dateRequired: "開始日と終了日を入力してください。",

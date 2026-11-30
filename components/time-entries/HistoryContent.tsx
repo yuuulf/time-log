@@ -23,20 +23,21 @@ const t = messages.history;
 
 /**
  * 表示中の月・期間・週の CSV の URL。今月も month を明示し、日付をまたいだあとに開いても画面と同じ月にする。
- * 週は月曜日〜日曜日の期間として渡す
+ * 週は月曜日〜日曜日の期間として渡す。一覧（月・期間）の絞り込みも付ける
  */
 function csvHref(
   view: Exclude<HistoryPageView, { mode: "rangeError" }>,
+  filter: EntryFilter,
 ): string {
   const query =
     view.mode === "month"
-      ? new URLSearchParams({ month: view.month })
+      ? new URLSearchParams({ month: view.month, ...entryFilterQuery(filter) })
       : view.mode === "week"
         ? new URLSearchParams({
             from: view.week,
             to: toDateKey(view.days[6]),
           })
-        : new URLSearchParams(view.values);
+        : new URLSearchParams({ ...view.values, ...entryFilterQuery(filter) });
   return `/history/export?${query}`;
 }
 
@@ -101,7 +102,7 @@ export function HistoryContent({
       />
       {/* 表示の切り替えと紛れないよう、見出しの行の右端に寄せる */}
       <IconDownloadLink
-        href={csvHref(view)}
+        href={csvHref(view, filter)}
         icon={FileSpreadsheet}
         label={t.csv.export}
         className="ml-auto"
