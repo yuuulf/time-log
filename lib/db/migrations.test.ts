@@ -97,3 +97,30 @@ test("0003_add_clients: プロジェクトが紐づいたクライアントは D
 
   expect(() => sqlite.exec("DELETE FROM clients")).toThrow(/FOREIGN KEY/);
 });
+
+test("0004_drop_project_client_name: クライアント名の列を消しても、プロジェクトとクライアントの紐づけは残る", () => {
+  applyBefore("0003_add_clients");
+  insertProject("社内ツール", "", 1000);
+  insertProject("A 社サイト改修", "A 社", 2000);
+  apply("0003_add_clients");
+
+  apply("0004_drop_project_client_name");
+
+  const columns = sqlite
+    .prepare("SELECT name FROM pragma_table_info('projects')")
+    .all()
+    .map((c) => (c as { name: string }).name);
+  expect(columns).not.toContain("client_name");
+  expect(columns).toContain("client_id");
+  const projects = sqlite
+    .prepare(
+      "SELECT projects.name AS project, clients.name AS client FROM projects LEFT JOIN clients ON clients.id = projects.client_id ORDER BY projects.id",
+    )
+    .all();
+  expect(projects).toEqual([
+    { project: "社内ツール", client: null },
+    { project: "A 社サイト改修", client: "A 社" },
+  ]);
+  // 外部キーも残っている
+  expect(() => sqlite.exec("DELETE FROM clients")).toThrow(/FOREIGN KEY/);
+});

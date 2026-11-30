@@ -32,7 +32,6 @@ export const projects = sqliteTable(
     id: integer("id").primaryKey({ autoIncrement: true }),
     name: text("name").notNull(),
     color: text("color").notNull(),
-    clientName: text("client_name").notNull().default(""),
     // プロジェクトが紐づいたクライアントは削除できない。null ならクライアントなし
     clientId: integer("client_id").references(() => clients.id, {
       onDelete: "restrict",
