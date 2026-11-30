@@ -133,6 +133,14 @@ export const messages = {
         "プロジェクトが見つかりません。ページを読み込み直してください。",
     },
   },
+  clients: {
+    errors: {
+      nameRequired: "クライアント名を入力してください。",
+      nameTooLong: "クライアント名は100文字以内で入力してください。",
+      nameTaken: "同じ名前のクライアントがあります。",
+      noteTooLong: "備考は1000文字以内で入力してください。",
+    },
+  },
   history: {
     title: "過去の記録",
     monthNav: "表示する月",
