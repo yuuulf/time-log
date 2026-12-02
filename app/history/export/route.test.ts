@@ -266,6 +266,28 @@ describe("絞り込み", () => {
     expect(filename(response)).toBe("記録 2026年11月.csv");
   });
 
+  test("ファイル名の ' ( ) * も % で書く", async () => {
+    const project = createProject(
+      db,
+      {
+        name: "保守(A)'s*",
+        color: DEFAULT_PROJECT_COLOR,
+        clientId: null,
+        description: "",
+      },
+      now,
+    );
+
+    const response = await get(`?month=2026-11&project=${project.id}`);
+
+    const encoded = response.headers
+      .get("Content-Disposition")!
+      .replace(/^.*filename\*=UTF-8''/, "");
+    expect(encoded).toContain("%28A%29%27s%2A");
+    expect(encoded).not.toMatch(/['()*]/);
+    expect(filename(response)).toBe("記録 2026年11月 保守(A)'s*.csv");
+  });
+
   test("絞り込みが正しくない（存在しない）ときは、すべての記録を絞り込みなしのファイル名で出す", async () => {
     setup();
 

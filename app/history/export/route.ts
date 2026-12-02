@@ -19,6 +19,17 @@ import { listEntriesBetween } from "@/lib/time-entries/repository";
 const FALLBACK_FILENAME = "timelog.csv";
 
 /**
+ * filename*（RFC 5987）の値にする。encodeURIComponent は ' ( ) * をそのまま残すが、
+ * RFC 5987 ではこれらも % で書く必要がある
+ */
+function encodeRfc5987(value: string): string {
+  return encodeURIComponent(value).replace(
+    /['()*]/g,
+    (char) => `%${char.charCodeAt(0).toString(16).toUpperCase()}`,
+  );
+}
+
+/**
  * 「過去の記録」ページで表示中の月・期間の記録を CSV で返す。
  * クエリ（month、または from・to と、絞り込みの project・client）はページと同じ
  * resolveHistoryQuery・resolveEntryFilter で解釈し、画面の記録と一致させる
@@ -55,7 +66,7 @@ export async function GET(request: NextRequest) {
     headers: {
       "Content-Type": "text/csv; charset=utf-8",
       // 日本語のファイル名は filename*（RFC 6266 / 5987）で渡す
-      "Content-Disposition": `attachment; filename="${FALLBACK_FILENAME}"; filename*=UTF-8''${encodeURIComponent(filename)}`,
+      "Content-Disposition": `attachment; filename="${FALLBACK_FILENAME}"; filename*=UTF-8''${encodeRfc5987(filename)}`,
     },
   });
 }
