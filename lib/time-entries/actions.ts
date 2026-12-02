@@ -118,7 +118,11 @@ export async function updateEntryAction(
       startedAt: formData.get("startedAt"),
       endedAt: formData.get("endedAt"),
     },
-    { isRunning: entry.endedAt === null, now },
+    {
+      isRunning: entry.endedAt === null,
+      now,
+      saved: { startedAt: entry.startedAt, endedAt: entry.endedAt },
+    },
   );
   if (!result.ok) return { errors: result.errors };
   const projectId = readProjectId(db, formData.get("projectId"));

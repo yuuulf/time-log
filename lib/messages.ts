@@ -72,6 +72,8 @@ export const messages = {
       timeInvalid: "日時の形式が正しくありません。",
       timeInFuture: "未来の時刻は入力できません。",
       endBeforeStart: "終了時刻は開始時刻より後にしてください。",
+      /** 開始時刻だけを変えて、終了時刻より後にしたとき */
+      startAfterEnd: "開始時刻は終了時刻より前にしてください。",
       endWhileRunning: "記録中の記録は終了ボタンで終了してください。",
       notFound: "記録が見つかりません。ページを読み込み直してください。",
     },

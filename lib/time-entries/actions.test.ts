@@ -140,6 +140,25 @@ describe("修正", () => {
     expect(await updateEntryAction(999, {}, values)).toEqual(expected);
     expect(await updateEntryAction(1.5, {}, values)).toEqual(expected);
   });
+
+  test("開始時刻だけを変えて終了時刻より後にしたら、開始時刻の欄に誤りを返す", async () => {
+    const entry = await createFinishedEntry();
+
+    const state = await updateEntryAction(
+      entry.id,
+      {},
+      form({
+        taskName: "資料作成",
+        startedAt: "2026-11-18T10:30:00",
+        endedAt: "2026-11-18T10:00:00",
+      }),
+    );
+
+    expect(state).toEqual({ errors: { startedAt: errors.startAfterEnd } });
+    expect(getEntry(db, entry.id)?.startedAt).toEqual(
+      new Date("2026-11-18T09:00:00+09:00"),
+    );
+  });
 });
 
 describe("削除", () => {

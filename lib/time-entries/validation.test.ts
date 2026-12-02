@@ -82,6 +82,54 @@ describe("修正の入力チェック（終了した記録）", () => {
     });
   });
 
+  describe("保存済みの時刻と比べて、誤りを付ける欄を決める", () => {
+    const saved = {
+      startedAt: new Date("2026-11-18T09:00:00.250+09:00"),
+      endedAt: new Date("2026-11-18T10:30:00.750+09:00"),
+    };
+
+    test("開始時刻だけを変えて終了時刻より後にしたら、開始時刻の欄に付ける", () => {
+      expect(
+        validateUpdateInput(
+          { ...valid, startedAt: "2026-11-18T11:00:00" },
+          { ...options, saved },
+        ),
+      ).toEqual({ ok: false, errors: { startedAt: errors.startAfterEnd } });
+    });
+
+    test("終了時刻を変えたときは終了時刻の欄に付ける", () => {
+      expect(
+        validateUpdateInput(
+          { ...valid, endedAt: "2026-11-18T08:30:00" },
+          { ...options, saved },
+        ),
+      ).toEqual({ ok: false, errors: { endedAt: errors.endBeforeStart } });
+    });
+
+    test("両方を変えたときは終了時刻の欄に付ける", () => {
+      expect(
+        validateUpdateInput(
+          {
+            ...valid,
+            startedAt: "2026-11-18T11:00:00",
+            endedAt: "2026-11-18T10:00:00",
+          },
+          { ...options, saved },
+        ),
+      ).toEqual({ ok: false, errors: { endedAt: errors.endBeforeStart } });
+    });
+
+    test("秒より下の違いは同じ時刻とみなす", () => {
+      // 終了時刻は保存済み（10:30:00.750）と秒まで同じなので「変えていない」
+      expect(
+        validateUpdateInput(
+          { ...valid, startedAt: "2026-11-18T10:30:00" },
+          { ...options, saved },
+        ),
+      ).toEqual({ ok: false, errors: { startedAt: errors.startAfterEnd } });
+    });
+  });
+
   test("未来の開始時刻", () => {
     const result = validateUpdateInput(
       {

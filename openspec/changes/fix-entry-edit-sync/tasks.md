@@ -2,7 +2,7 @@
 
 ## 1. 時刻の誤りを表示する欄
 
-- [ ] 1.1 `validateUpdateInput` に保存済みの時刻を渡せるようにし、開始時刻だけを変えて終了時刻より後にしたときは `startedAt` に `startAfterEnd` を付ける。`updateEntryAction` から保存済みの時刻を渡す。`lib/messages.ts` に文言を足す（design「時刻の前後の誤りを付ける欄はサーバーで決める」）
+- [x] 1.1 `validateUpdateInput` に保存済みの時刻を渡せるようにし、開始時刻だけを変えて終了時刻より後にしたときは `startedAt` に `startAfterEnd` を付ける。`updateEntryAction` から保存済みの時刻を渡す。`lib/messages.ts` に文言を足す（design「時刻の前後の誤りを付ける欄はサーバーで決める」）
   - `validation.test.ts`・`actions.test.ts` でテストすること:
     - 開始時刻だけを変えたときは開始時刻の欄に付くこと
     - 終了時刻を変えたとき・両方を変えたときは終了時刻の欄に付くこと

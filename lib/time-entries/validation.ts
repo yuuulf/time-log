@@ -52,13 +52,28 @@ export function validateStartInput(input: {
   return { ok: true, value: { taskName } };
 }
 
+/** 秒の単位で同じ日時か（DB はミリ秒まで持ち、入力欄は秒までのため） */
+function sameSecond(a: Date, b: Date): boolean {
+  return Math.floor(a.getTime() / 1000) === Math.floor(b.getTime() / 1000);
+}
+
 /**
  * 記録の修正の入力をチェックする。
  * 記録中の記録では終了時刻を受け付けず、終了した記録では終了時刻を必須にする。
+ * 終了時刻が開始時刻より後でないときは、saved（保存済みの時刻）と比べて開始時刻だけを変えていれば開始時刻の欄に、
+ * それ以外は終了時刻の欄に誤りを付ける
  */
 export function validateUpdateInput(
   input: { taskName: RawValue; startedAt: RawValue; endedAt: RawValue },
-  { isRunning, now }: { isRunning: boolean; now: Date },
+  {
+    isRunning,
+    now,
+    saved,
+  }: {
+    isRunning: boolean;
+    now: Date;
+    saved?: { startedAt: Date; endedAt: Date | null };
+  },
 ): ValidationResult<{ taskName: string; startedAt: Date; endedAt?: Date }> {
   const fieldErrors: FieldErrors = {};
 
@@ -82,7 +97,12 @@ export function validateUpdateInput(
       ended.date &&
       ended.date.getTime() <= started.date.getTime()
     ) {
-      fieldErrors.endedAt = errors.endBeforeStart;
+      const onlyStartChanged =
+        saved?.endedAt &&
+        sameSecond(ended.date, saved.endedAt) &&
+        !sameSecond(started.date, saved.startedAt);
+      if (onlyStartChanged) fieldErrors.startedAt = errors.startAfterEnd;
+      else fieldErrors.endedAt = errors.endBeforeStart;
     }
     endedAt = ended.date;
   }
