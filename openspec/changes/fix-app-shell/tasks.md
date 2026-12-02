@@ -20,7 +20,7 @@
 - [x] 2.1 `SummaryContent` の 2 つの表に、見出しの id で `aria-labelledby` を付ける（design「集計の表の名前: 見出しの id で `aria-labelledby`」）
   - `SummaryContent.test.tsx` でテストすること: `getByRole("table", { name: "週ごとの集計" })`・`getByRole("table", { name: "プロジェクトごとの集計" })` で見つかること
   - コミット: 集計の表に名前を付ける
-- [ ] 2.2 `SummaryPdfButton` で、`beforeprint` でタイトルを「集計 …」に変え、`afterprint` で戻す。ボタンを押したときは `window.print()` だけを呼ぶ（design「PDF のファイル名: 印刷の前後のイベントでタイトルを変える」）
+- [x] 2.2 `SummaryPdfButton` で、`beforeprint` でタイトルを「集計 …」に変え、`afterprint` で戻す。ボタンを押したときは `window.print()` だけを呼ぶ（design「PDF のファイル名: 印刷の前後のイベントでタイトルを変える」）
   - `SummaryPdfButton.test.tsx` でテストすること: ボタンを使わない印刷（`beforeprint`・`afterprint` を送る）でタイトルが変わって戻ること、ボタンを押すと `window.print()` を呼ぶこと、外れたあと（アンマウント）はタイトルを変えないこと
   - コミット: ブラウザから印刷しても集計の PDF のファイル名を付ける
 
