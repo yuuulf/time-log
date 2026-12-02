@@ -2,7 +2,7 @@
 
 ## 1. 記録のプロジェクト
 
-- [ ] 1.1 `readProjectId` でアーカイブしたプロジェクトを断る（今紐づいているものは除く）。`lib/messages.ts` に `projectUnavailable` を足す（design「アーカイブしたプロジェクトをサーバーで断る」）
+- [x] 1.1 `readProjectId` でアーカイブしたプロジェクトを断る（今紐づいているものは除く）。`lib/messages.ts` に `projectUnavailable` を足す（design「アーカイブしたプロジェクトをサーバーで断る」）
   - `actions.test.ts` でテストすること:
     - 開始・追加でアーカイブしたプロジェクトを断ること
     - 修正で今と違うアーカイブしたプロジェクトを断ること
