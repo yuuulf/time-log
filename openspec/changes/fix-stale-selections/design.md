@@ -89,6 +89,6 @@
 
 - **[`fix-entry-edit-sync` との重なり]**
   - どちらも `lib/time-entries/actions.ts` の `updateEntryAction` と `lib/messages.ts` を変える。
-  - 先にマージされたほうに合わせて rebase する。
+  - このブランチは `fix-entry-edit-sync` の上に rebase し、重なりを解いてある（実装後に対応）。`fix-entry-edit-sync` の PR を先にマージする。
 - **[古い画面での再開]**
   - 再開は記録の id から読むので、別のタブで直したタスク名で始まる。画面に出ている古いタスク名ではないが、記録の今の値で始めるほうが正しい。
