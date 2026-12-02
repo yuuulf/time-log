@@ -11,6 +11,10 @@ import {
   dayOfMonth,
   formatDateHeading,
   formatMonthHeading,
+  MIN_DATE_VALUE,
+  MIN_MONTH,
+  monthRange,
+  parseDateValue,
   toDateKey,
   weekStart,
   type YearMonth,
@@ -43,6 +47,9 @@ type Props = {
 const addDays = (date: Date, days: number) =>
   new Date(date.getTime() + days * DAY_MS);
 
+/** 選べるいちばん前の日（指定できる日付の下限） */
+const MIN_DATE = parseDateValue(MIN_DATE_VALUE)!;
+
 /**
  * 月曜日始まりの月のカレンダー（週の指定・期間の日付で共通）。
  * week では、ポインタを合わせた週と選んでいる週を行ごと強調する。day では日ごとに強調する。
@@ -61,13 +68,17 @@ export function MonthCalendar({
   const [focusDate, setFocusDate] = useState(initialFocus);
   const [month, setMonth] = useState<YearMonth>(currentMonth(initialFocus));
   const gridRef = useRef<HTMLDivElement>(null);
+  // 移る先の日が変わったときにフォーカスするか。開いたときと矢印キーでは移し、「前の月」「次の月」では移さない
+  const focusOnChange = useRef(true);
   // 選べるいちばん後の日。week ならその週の日曜日まで
   const lastSelectable =
     max && (mode === "week" ? addDays(weekStart(max), 6) : max);
   const maxMonth = lastSelectable ? currentMonth(lastSelectable) : null;
-  const selectable = (date: Date) => !lastSelectable || date <= lastSelectable;
+  const selectable = (date: Date) =>
+    date >= MIN_DATE && (!lastSelectable || date <= lastSelectable);
 
   useEffect(() => {
+    if (!focusOnChange.current) return;
     gridRef.current
       ?.querySelector<HTMLButtonElement>(
         `[data-date="${toDateKey(focusDate)}"]`,
@@ -78,8 +89,26 @@ export function MonthCalendar({
   /** 日を移る。選べない日には移らない。月の外に出たら月を切り替える */
   const moveFocus = (date: Date) => {
     if (!selectable(date)) return;
+    focusOnChange.current = true;
     setFocusDate(date);
     setMonth(currentMonth(date));
+  };
+
+  /**
+   * 「前の月」「次の月」。移る先の日も新しい月の同じ日（なければ月末、選べなければ選べる端の日）にする。
+   * フォーカスはボタンに残し、Tab でその日に移れるようにする
+   */
+  const switchMonth = (n: number) => {
+    const next = addMonths(month, n);
+    const { from, to } = monthRange(next);
+    const lastDay = new Date(to.getTime() - DAY_MS);
+    const sameDay = addDays(from, dayOfMonth(focusDate) - 1);
+    let date = sameDay > lastDay ? lastDay : sameDay;
+    if (lastSelectable && date > lastSelectable) date = lastSelectable;
+    if (date < MIN_DATE) date = MIN_DATE;
+    focusOnChange.current = false;
+    setMonth(next);
+    setFocusDate(date);
   };
 
   const handleKeyDown = (event: KeyboardEvent, date: Date) => {
@@ -104,7 +133,8 @@ export function MonthCalendar({
           icon={ChevronLeft}
           label={labels.prevMonth}
           variant="ghost"
-          onClick={() => setMonth(addMonths(month, -1))}
+          disabled={compareMonths(month, MIN_MONTH) <= 0}
+          onClick={() => switchMonth(-1)}
         />
         <p className="text-sm font-medium text-foreground">
           {formatMonthHeading(month)}
@@ -114,7 +144,7 @@ export function MonthCalendar({
           label={labels.nextMonth}
           variant="ghost"
           disabled={maxMonth !== null && compareMonths(month, maxMonth) >= 0}
-          onClick={() => setMonth(addMonths(month, 1))}
+          onClick={() => switchMonth(1)}
         />
       </div>
       <div
