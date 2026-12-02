@@ -207,6 +207,8 @@ function CreateEditor({
   const id = useId();
   const taskNameRef = useRef<HTMLInputElement>(null);
   const [projectId, setProjectId] = useState<number | null>(null);
+  // 選んだプロジェクト。アーカイブ・削除で選択肢から消えたら、表示どおりなしとして送る
+  const selectedProject = projects.find((p) => p.id === projectId) ?? null;
   const [state, action, saving] = useActionState<ActionState, FormData>(
     createEntryAction,
     {},
@@ -265,7 +267,7 @@ function CreateEditor({
         >
           <ProjectPicker
             variant="field"
-            value={projects.find((p) => p.id === projectId) ?? null}
+            value={selectedProject}
             projects={projects}
             onChange={setProjectId}
             aria-invalid={errors.projectId ? true : undefined}
@@ -276,7 +278,7 @@ function CreateEditor({
           <input
             type="hidden"
             name="projectId"
-            value={projectId === null ? "" : String(projectId)}
+            value={selectedProject ? String(selectedProject.id) : ""}
           />
         </FieldBlock>
         {(["startedAt", "endedAt"] as const).map((field) => (

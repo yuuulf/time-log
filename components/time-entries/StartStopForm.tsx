@@ -35,6 +35,8 @@ export function StartStopForm({ running, suggestions, projects = [] }: Props) {
   const id = useId();
   const [taskName, setTaskName] = useState("");
   const [projectId, setProjectId] = useState<number | null>(null);
+  // 選んだプロジェクト。アーカイブ・削除で選択肢から消えたら、表示どおりなしとして送る
+  const selectedProject = projects.find((p) => p.id === projectId) ?? null;
   const [state, startAction, starting] = useActionState(
     async (prev: ActionState, formData: FormData) => {
       const result = await startEntryAction(prev, formData);
@@ -129,7 +131,7 @@ export function StartStopForm({ running, suggestions, projects = [] }: Props) {
           <div className="order-last w-full sm:order-none sm:w-72">
             <ProjectPicker
               variant="field"
-              value={projects.find((p) => p.id === projectId) ?? null}
+              value={selectedProject}
               projects={projects}
               onChange={setProjectId}
               aria-invalid={projectError ? true : undefined}
@@ -140,7 +142,7 @@ export function StartStopForm({ running, suggestions, projects = [] }: Props) {
             <input
               type="hidden"
               name="projectId"
-              value={projectId === null ? "" : String(projectId)}
+              value={selectedProject ? String(selectedProject.id) : ""}
             />
           </div>
           <IconButton
