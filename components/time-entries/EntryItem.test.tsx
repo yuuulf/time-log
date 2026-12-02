@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { messages } from "@/lib/messages";
 import { EntryItem, type EntryItemData } from "./EntryItem";
@@ -362,6 +362,122 @@ describe("直接編集", () => {
     expect(field(t.startedAt).value).toBe("2026-11-18T08:45");
     // 編集していない終了時刻は新しい値になる
     expect(timeButton(t.endedAt).textContent).toBe("10:10");
+  });
+});
+
+describe("保存された値の表示と送り直し", () => {
+  test("終了時刻を直して日をまたいだら、保存された 23:59:59 を表示し、フォーカスを外し直しても送らない", async () => {
+    const { rerender } = render(<EntryItem entry={finished} />);
+    const input = openTime(t.endedAt);
+    fireEvent.change(input, { target: { value: "2026-11-19T01:00:00" } });
+    fireEvent.blur(input);
+    await vi.waitFor(() => expect(updateEntryAction).toHaveBeenCalledOnce());
+
+    // サーバーは日の境目で分け、この記録を 23:59:59 で終える
+    rerender(<EntryItem entry={{ ...finished, endedAt: at("23:59:59") }} />);
+
+    expect(timeButton(t.endedAt).textContent).toBe("23:59");
+    const reopened = openTime(t.endedAt);
+    expect(reopened.value).toBe("2026-11-18T23:59:59");
+    fireEvent.blur(reopened);
+    expect(updateEntryAction).toHaveBeenCalledOnce();
+  });
+
+  test("前後の空白を除いて保存されたタスク名を表示し、フォーカスを外し直しても送らない", async () => {
+    const { rerender } = render(<EntryItem entry={finished} />);
+    fireEvent.change(field(t.taskName), {
+      target: { value: " 資料レビュー " },
+    });
+    fireEvent.blur(field(t.taskName));
+    await vi.waitFor(() => expect(updateEntryAction).toHaveBeenCalledOnce());
+
+    rerender(<EntryItem entry={{ ...finished, taskName: "資料レビュー" }} />);
+
+    expect(field(t.taskName).value).toBe("資料レビュー");
+    fireEvent.focus(field(t.taskName));
+    fireEvent.blur(field(t.taskName));
+    expect(updateEntryAction).toHaveBeenCalledOnce();
+  });
+
+  test("保存中に同じ値のままフォーカスを外し直しても送らない", async () => {
+    let finish!: (state: { ok: true }) => void;
+    vi.mocked(updateEntryAction).mockReturnValue(
+      new Promise((resolve) => {
+        finish = resolve;
+      }),
+    );
+    render(<EntryItem entry={finished} />);
+    fireEvent.change(field(t.taskName), { target: { value: "資料レビュー" } });
+    fireEvent.blur(field(t.taskName));
+
+    fireEvent.focus(field(t.taskName));
+    fireEvent.blur(field(t.taskName));
+
+    expect(updateEntryAction).toHaveBeenCalledOnce();
+    // 保存を終わらせる（終わらない transition は、ほかのテストの transition を待たせるため）
+    await act(async () => finish({ ok: true }));
+  });
+
+  test("開始時刻の誤りは開始時刻の欄に出し、開始時刻を戻すと消す", async () => {
+    vi.mocked(updateEntryAction).mockResolvedValue({
+      errors: { startedAt: t.errors.startAfterEnd },
+    });
+    render(<EntryItem entry={finished} />);
+    const input = openTime(t.startedAt);
+    fireEvent.change(input, { target: { value: "2026-11-18T10:30:00" } });
+    fireEvent.blur(input);
+
+    expect((await screen.findByRole("alert")).textContent).toBe(
+      t.errors.startAfterEnd,
+    );
+    expect(field(t.startedAt).getAttribute("aria-invalid")).toBe("true");
+    // 終了時刻は時分の表示のまま
+    expect(timeButton(t.endedAt).textContent).toBe("10:05");
+
+    fireEvent.change(field(t.startedAt), {
+      target: { value: "2026-11-18T09:00:00" },
+    });
+    fireEvent.blur(field(t.startedAt));
+
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(timeButton(t.startedAt).textContent).toBe("09:00");
+    expect(updateEntryAction).toHaveBeenCalledOnce();
+  });
+
+  test("誤りのある欄を戻しても、ほかに変えた欄が残っていれば送り直す", async () => {
+    vi.mocked(updateEntryAction)
+      .mockResolvedValueOnce({
+        errors: {
+          taskName: t.errors.taskNameTooLong,
+          endedAt: t.errors.endBeforeStart,
+        },
+      })
+      .mockResolvedValueOnce({
+        errors: { taskName: t.errors.taskNameTooLong },
+      });
+    render(<EntryItem entry={finished} />);
+    fireEvent.change(field(t.taskName), {
+      target: { value: "あ".repeat(201) },
+    });
+    const input = openTime(t.endedAt);
+    fireEvent.change(input, { target: { value: "2026-11-18T08:30:00" } });
+    fireEvent.blur(input);
+    await vi.waitFor(() =>
+      expect(screen.getAllByRole("alert")).toHaveLength(2),
+    );
+
+    fireEvent.change(field(t.endedAt), {
+      target: { value: "2026-11-18T10:05:00" },
+    });
+    fireEvent.blur(field(t.endedAt));
+
+    await vi.waitFor(() =>
+      expect(screen.getAllByRole("alert").map((a) => a.textContent)).toEqual([
+        t.errors.taskNameTooLong,
+      ]),
+    );
+    expect(updateEntryAction).toHaveBeenCalledTimes(2);
+    expect(lastSent().formData.get("endedAt")).toBe("2026-11-18T10:05");
   });
 });
 

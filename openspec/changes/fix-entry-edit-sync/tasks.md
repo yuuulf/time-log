@@ -12,7 +12,7 @@
 
 ## 2. 一覧の行とタイムラインの入力欄の値の扱い
 
-- [ ] 2.1 `useEntryValues` を作り、`EntryItem` をそれに置き換える（design「値の扱いを hook `useEntryValues` にまとめる」）
+- [x] 2.1 `useEntryValues` を作り、`EntryItem` をそれに置き換える（design「値の扱いを hook `useEntryValues` にまとめる」）
   - `EntryItem.test.tsx` でテストすること:
     - サーバーが値を変えて保存したあと（rerender で日をまたいだ終了時刻・空白を除いたタスク名）、編集した欄も保存された値になること
     - そのあと値を変えずにフォーカスを外しても送らないこと

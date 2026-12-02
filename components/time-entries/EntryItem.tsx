@@ -17,17 +17,10 @@ import { fieldFocusClassName } from "@/components/ui/fieldStyles";
 import {
   deleteEntryAction,
   startEntryAction,
-  updateEntryAction,
-  type ActionState,
 } from "@/lib/time-entries/actions";
 import { isComposing } from "@/lib/keyboard";
-import {
-  FIELDS,
-  sameValue,
-  toValues,
-  type Field,
-  type Values,
-} from "./entryValues";
+import { FIELDS, type Field } from "./entryValues";
+import { useEntryValues } from "./useEntryValues";
 import { messages } from "@/lib/messages";
 import {
   formatDuration,
@@ -36,8 +29,6 @@ import {
 } from "@/lib/time";
 
 const t = messages.timeEntries;
-
-type Errors = NonNullable<ActionState["errors"]>;
 
 export type EntryItemData = {
   id: number;
@@ -63,24 +54,17 @@ export function EntryItem({
   projects?: EntryProject[];
 }) {
   const id = useId();
-  const isRunning = entry.endedAt === null;
-  const saved = toValues(entry);
-
-  // 入力エラーのときに入力した値を残すため、値は state で持つ
-  const [values, setValues] = useState(saved);
-  // 保存の後に props が新しくなったら、編集中でない欄（前の保存済みの値のままの欄）だけを合わせる。
-  // 行を作り直すと、Tab で次の欄に移った直後のフォーカスや入力中の値が失われるため
-  const [prevSaved, setPrevSaved] = useState(saved);
-  if (FIELDS.some((f) => saved[f] !== prevSaved[f])) {
-    setPrevSaved(saved);
-    setValues((current) => {
-      const next = { ...current };
-      for (const f of FIELDS) {
-        if (sameValue(f, current[f], prevSaved[f])) next[f] = saved[f];
-      }
-      return next;
-    });
-  }
+  // 入力値と誤り、保存（保存された値への合わせ方と、送り直さない判断を含む）
+  const {
+    isRunning,
+    saved,
+    values,
+    setValues,
+    errors,
+    setErrors,
+    save,
+    commit,
+  } = useEntryValues(entry);
   // プロジェクトも同じく、エラーのときに選んだ値を残し、props が変わったら合わせる
   const savedProjectId = entry.project?.id ?? null;
   const [projectId, setProjectId] = useState(savedProjectId);
@@ -93,10 +77,8 @@ export function EntryItem({
     projects.find((p) => p.id === projectId) ??
     (entry.project?.id === projectId ? entry.project : null);
 
-  const [errors, setErrors] = useState<Errors>({});
   // 入力欄で編集している時刻の欄。ふだんは時分だけを表示する
   const [editingTime, setEditingTime] = useState<"startedAt" | "endedAt">();
-  const [, startSaving] = useTransition();
   // Escape で戻したときは、続く blur で保存しない
   const skipBlurSave = useRef(false);
 
@@ -108,23 +90,7 @@ export function EntryItem({
   );
   const resumeError = resumeState.errors?.taskName ?? resumeState.errors?.form;
 
-  /** 今の入力値をすべて送って保存する（サーバーはまとめて入力チェックする） */
-  const save = (next: Values, nextProjectId: number | null = projectId) => {
-    const formData = new FormData();
-    formData.set("taskName", next.taskName);
-    formData.set(
-      "projectId",
-      nextProjectId === null ? "" : String(nextProjectId),
-    );
-    formData.set("startedAt", next.startedAt);
-    if (!isRunning) formData.set("endedAt", next.endedAt);
-    startSaving(async () => {
-      const result = await updateEntryAction(entry.id, {}, formData);
-      setErrors(result.ok ? {} : (result.errors ?? {}));
-    });
-  };
-
-  /** その欄のエラーを消す。保存済みの値に戻したときは、保存しないのでここで消す */
+  /** その欄のエラーを消す（Escape で保存済みの値に戻したとき） */
   const clearError = (field: Field) => {
     if (!errors[field]) return;
     setErrors((current) => {
@@ -140,8 +106,7 @@ export function EntryItem({
       clearError(field);
       return;
     }
-    if (sameValue(field, values[field], saved[field])) clearError(field);
-    else save(values);
+    commit(projectId);
   };
 
   const handleKeyDown = (field: Field, e: KeyboardEvent<HTMLInputElement>) => {
@@ -168,7 +133,7 @@ export function EntryItem({
 
   const handleProjectChange = (nextProjectId: number | null) => {
     setProjectId(nextProjectId);
-    save(values, nextProjectId);
+    void save(values, nextProjectId);
   };
 
   const fieldErrors = (["projectId", ...FIELDS] as const).flatMap((f) =>
