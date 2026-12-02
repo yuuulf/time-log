@@ -3,6 +3,7 @@
 import { startTransition, useActionState, useId, useState } from "react";
 import { useRouter } from "next/navigation";
 import { TextButton } from "@/components/ui/TextButton";
+import { useResetOnHide } from "@/components/ui/useResetOnHide";
 import {
   createClientAction,
   type ClientActionState,
@@ -20,9 +21,14 @@ const emptyValues: ClientFieldValues = { name: "", note: "" };
 
 /**
  * クライアントの登録画面のフォーム。詳細画面と同じ並びで、「作成」で作成して一覧に戻る。
- * 入力エラーのときは作成せず、入力した値を残す
+ * 入力エラーのときは作成せず、入力した値を残す。画面を離れて開き直したら、最初の状態に戻す
  */
 export function ClientForm() {
+  const formKey = useResetOnHide();
+  return <ClientFormBody key={formKey} />;
+}
+
+function ClientFormBody() {
   const id = useId();
   const router = useRouter();
   // 入力エラーのときに入力した値を残すため、値は state で持つ

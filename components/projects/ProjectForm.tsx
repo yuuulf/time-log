@@ -3,6 +3,7 @@
 import { startTransition, useActionState, useId, useState } from "react";
 import { useRouter } from "next/navigation";
 import { TextButton } from "@/components/ui/TextButton";
+import { useResetOnHide } from "@/components/ui/useResetOnHide";
 import { messages } from "@/lib/messages";
 import {
   createProjectAction,
@@ -27,7 +28,7 @@ const emptyValues: ProjectFieldValues = {
 
 /**
  * プロジェクトの登録画面のフォーム。詳細画面と同じ並びで、「作成」で作成して一覧に戻る。
- * 入力エラーのときは作成せず、入力した値を残す
+ * 入力エラーのときは作成せず、入力した値を残す。画面を離れて開き直したら、最初の状態に戻す
  */
 export function ProjectForm({
   clients,
@@ -35,6 +36,11 @@ export function ProjectForm({
   /** クライアントの選択肢（アーカイブしていないもの、登録順） */
   clients: ProjectClient[];
 }) {
+  const formKey = useResetOnHide();
+  return <ProjectFormBody key={formKey} clients={clients} />;
+}
+
+function ProjectFormBody({ clients }: { clients: ProjectClient[] }) {
   const id = useId();
   const router = useRouter();
   const [values, setValues] = useState(emptyValues);

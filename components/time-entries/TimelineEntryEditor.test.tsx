@@ -431,6 +431,35 @@ describe("追加の入力欄", () => {
     expect(onClose).toHaveBeenCalledWith(false);
   });
 
+  test("選んだプロジェクトが選択肢から消えたら「プロジェクトなし」と表示し、空の projectId を送る", async () => {
+    vi.mocked(createEntryAction).mockResolvedValue({ ok: true });
+    const element = (projects: (typeof project)[]) => (
+      <TimelineEntryEditor
+        mode="create"
+        range={range}
+        projects={projects}
+        suggestions={[]}
+        top={0}
+        onClose={onClose}
+      />
+    );
+    const { rerender } = render(element([project, other]));
+    fireEvent.click(screen.getByRole("button", { name: /プロジェクト/ }));
+    fireEvent.click(screen.getByRole("option", { name: /社内ツール/ }));
+
+    // 別のタブで「社内ツール」をアーカイブして、選択肢が新しくなった
+    rerender(element([other]));
+    expect(
+      within(editor()).getByRole("button", { name: /プロジェクトなし/ }),
+    ).toBeDefined();
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: t.timeline.create }));
+    });
+
+    const formData = vi.mocked(createEntryAction).mock.calls[0][1];
+    expect(formData.get("projectId")).toBe("");
+  });
+
   test("入力に誤りがあれば、値を残して理由を表示する", async () => {
     vi.mocked(createEntryAction).mockResolvedValue({
       errors: { endedAt: t.errors.endBeforeStart },

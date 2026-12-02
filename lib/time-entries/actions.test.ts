@@ -5,11 +5,12 @@ import { messages } from "@/lib/messages";
 import {
   createEntryAction,
   deleteEntryAction,
+  resumeEntryAction,
   startEntryAction,
   stopEntryAction,
   updateEntryAction,
 } from "./actions";
-import { createProject } from "@/lib/projects/repository";
+import { createProject, setProjectArchived } from "@/lib/projects/repository";
 import { getEntry, getRunningEntry, listEntriesOfDay } from "./repository";
 
 const mocks = vi.hoisted(() => ({ db: undefined as Db | undefined }));
@@ -271,6 +272,150 @@ describe("プロジェクト", () => {
       project: { name: "社内ツール" },
     });
     expect(refresh).not.toHaveBeenCalled();
+  });
+
+  describe("アーカイブしたプロジェクト", () => {
+    const unavailableState = {
+      errors: { projectId: errors.projectUnavailable },
+    };
+    const archive = (id: number) => setProjectArchived(db, id, now, now);
+
+    test("開始では断る", async () => {
+      const project = addProject("社内ツール");
+      archive(project.id);
+
+      const state = await startEntryAction(
+        {},
+        form({ taskName: "資料作成", projectId: String(project.id) }),
+      );
+
+      expect(state).toEqual(unavailableState);
+      expect(getRunningEntry(db)).toBeUndefined();
+    });
+
+    test("追加では断る", async () => {
+      const project = addProject("社内ツール");
+      archive(project.id);
+
+      const state = await createEntryAction(
+        {},
+        form({
+          taskName: "資料作成",
+          projectId: String(project.id),
+          startedAt: "2026-11-18T09:00",
+          endedAt: "2026-11-18T10:00",
+        }),
+      );
+
+      expect(state).toEqual(unavailableState);
+      expect(listEntriesOfDay(db, now)).toHaveLength(0);
+    });
+
+    test("修正で今と違うアーカイブしたプロジェクトに変えるのは断る", async () => {
+      const a = addProject("社内ツール");
+      const b = addProject("A 社サイト改修");
+      await startEntryAction(
+        {},
+        form({ taskName: "資料作成", projectId: String(a.id) }),
+      );
+      archive(b.id);
+      const entry = getRunningEntry(db)!;
+
+      const state = await updateEntryAction(
+        entry.id,
+        {},
+        form({
+          taskName: "資料作成",
+          startedAt: "2026-11-18T12:00",
+          projectId: String(b.id),
+        }),
+      );
+
+      expect(state).toEqual(unavailableState);
+      expect(getRunningEntry(db)?.project?.name).toBe("社内ツール");
+    });
+
+    test("今紐づいているアーカイブしたプロジェクトのままなら直せる", async () => {
+      const project = addProject("社内ツール");
+      await startEntryAction(
+        {},
+        form({ taskName: "資料作成", projectId: String(project.id) }),
+      );
+      archive(project.id);
+      const entry = getRunningEntry(db)!;
+
+      const state = await updateEntryAction(
+        entry.id,
+        {},
+        form({
+          taskName: "資料レビュー",
+          startedAt: "2026-11-18T12:00",
+          projectId: String(project.id),
+        }),
+      );
+
+      expect(state).toEqual({ ok: true });
+      expect(getRunningEntry(db)).toMatchObject({
+        taskName: "資料レビュー",
+        project: { name: "社内ツール" },
+      });
+    });
+  });
+});
+
+describe("再開", () => {
+  const addProject = (name: string) =>
+    createProject(
+      db,
+      { name, color: "teal", clientId: null, description: "" },
+      now,
+    );
+
+  test("元の記録のタスク名・プロジェクトで記録を始め、元の記録は変えない", async () => {
+    const project = addProject("社内ツール");
+    vi.setSystemTime(new Date("2026-11-18T09:00:00+09:00"));
+    await startEntryAction(
+      {},
+      form({ taskName: "資料作成", projectId: String(project.id) }),
+    );
+    vi.setSystemTime(new Date("2026-11-18T10:00:00+09:00"));
+    await stopEntryAction();
+    vi.setSystemTime(now);
+    const finished = listEntriesOfDay(db, now)[0];
+    vi.mocked(refresh).mockClear();
+
+    expect(await resumeEntryAction(finished.id)).toEqual({ ok: true });
+
+    expect(getRunningEntry(db)).toMatchObject({
+      taskName: "資料作成",
+      startedAt: now,
+      project: { name: "社内ツール" },
+    });
+    expect(getEntry(db, finished.id)?.endedAt).toEqual(
+      new Date("2026-11-18T10:00:00+09:00"),
+    );
+    expect(refresh).toHaveBeenCalledOnce();
+  });
+
+  test("アーカイブしたプロジェクトの記録も同じプロジェクトで再開する", async () => {
+    const project = addProject("社内ツール");
+    await startEntryAction(
+      {},
+      form({ taskName: "資料作成", projectId: String(project.id) }),
+    );
+    await stopEntryAction();
+    setProjectArchived(db, project.id, now, now);
+    const finished = listEntriesOfDay(db, now)[0];
+
+    expect(await resumeEntryAction(finished.id)).toEqual({ ok: true });
+    expect(getRunningEntry(db)?.project?.name).toBe("社内ツール");
+  });
+
+  test.each([[999], [0], [1.5]])("記録がなければ（%j）始めない", async (id) => {
+    expect(await resumeEntryAction(id)).toEqual({
+      errors: { form: errors.notFound },
+    });
+    expect(getRunningEntry(db)).toBeUndefined();
   });
 });
 

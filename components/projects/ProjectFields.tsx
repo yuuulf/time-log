@@ -149,7 +149,12 @@ export function ProjectFields({
           aria-describedby={describedBy("clientId")}
         />
         {named && (
-          <input type="hidden" name="clientId" value={values.clientId} />
+          // 表示中のクライアントを送る（選択肢から消えたクライアントは、表示どおりクライアントなし）
+          <input
+            type="hidden"
+            name="clientId"
+            value={selectedClient ? String(selectedClient.id) : ""}
+          />
         )}
         {errorText("clientId")}
       </div>

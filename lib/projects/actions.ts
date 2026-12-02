@@ -22,6 +22,9 @@ export type ProjectActionState = { ok?: boolean; errors?: ProjectFieldErrors };
 const errors = messages.projects.errors;
 const notFound: ProjectActionState = { errors: { form: errors.notFound } };
 const nameTaken: ProjectActionState = { errors: { name: errors.nameTaken } };
+const nameTakenInClient: ProjectActionState = {
+  errors: { clientId: errors.nameTakenInClient },
+};
 const clientUnavailable: ProjectActionState = {
   errors: { clientId: errors.clientUnavailable },
 };
@@ -107,7 +110,13 @@ export async function updateProjectAction(
     result.value.name,
     result.value.clientId,
   );
-  if (sameName && sameName.id !== id) return nameTaken;
+  if (sameName && sameName.id !== id) {
+    // 名前はそのままでクライアントだけを変えたときは、クライアントの欄に出す
+    const onlyClientChanged =
+      result.value.name === project.name &&
+      result.value.clientId !== project.clientId;
+    return onlyClientChanged ? nameTakenInClient : nameTaken;
+  }
   if (!canLinkClient(db, result.value.clientId, project.clientId)) {
     return clientUnavailable;
   }

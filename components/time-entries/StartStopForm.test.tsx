@@ -214,6 +214,29 @@ describe("プロジェクト", () => {
     );
   });
 
+  test("選んだプロジェクトが選択肢から消えたら「プロジェクトなし」と表示し、空の projectId を送る", async () => {
+    const { rerender } = render(
+      <StartStopForm running={null} suggestions={[]} projects={projects} />,
+    );
+    choose(t.noProject, "社内ツール");
+
+    // 別のタブで「社内ツール」をアーカイブして、選択肢が新しくなった
+    rerender(
+      <StartStopForm
+        running={null}
+        suggestions={[]}
+        projects={projects.filter((p) => p.name !== "社内ツール")}
+      />,
+    );
+    expect(picker(t.noProject)).toBeDefined();
+    fireEvent.click(screen.getByRole("button", { name: t.actions.start }));
+
+    await vi.waitFor(() => expect(startEntryAction).toHaveBeenCalledOnce());
+    expect(vi.mocked(startEntryAction).mock.calls[0][1].get("projectId")).toBe(
+      "",
+    );
+  });
+
   test("プロジェクトが見つからなければ理由を表示し、選んだ値を残す", async () => {
     vi.mocked(startEntryAction).mockResolvedValue({
       errors: { projectId: messages.projects.errors.notFound },

@@ -1,3 +1,4 @@
+import { Activity } from "react";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { messages } from "@/lib/messages";
@@ -103,6 +104,28 @@ describe("登録", () => {
     expect(router.push).not.toHaveBeenCalled();
   });
 
+  test("選んだクライアントが選択肢から消えたら「クライアントなし」と表示し、空のクライアントを送る", async () => {
+    const { rerender } = render(<ProjectForm clients={clients} />);
+    fireEvent.change(input(t.name), { target: { value: "A 社サイト改修" } });
+    fireEvent.click(
+      screen.getByRole("button", { name: t.clientButton(t.noClient) }),
+    );
+    fireEvent.click(screen.getByRole("option", { name: "A 社" }));
+
+    // 「A 社」がアーカイブされて、選択肢が新しくなった
+    rerender(<ProjectForm clients={clients.filter((c) => c.id !== 1)} />);
+    expect(
+      screen.getByRole("button", { name: t.clientButton(t.noClient) }),
+    ).toBeDefined();
+    fireEvent.click(
+      screen.getByRole("button", { name: t.actions.createSubmit }),
+    );
+
+    await vi.waitFor(() => expect(createProjectAction).toHaveBeenCalledOnce());
+    const [, formData] = vi.mocked(createProjectAction).mock.calls[0];
+    expect(formData.get("clientId")).toBe("");
+  });
+
   test("色の選択肢は 10 個で、最初は先頭の色を選んでいる", () => {
     render(<ProjectForm clients={clients} />);
 
@@ -164,6 +187,40 @@ describe("登録", () => {
     expect(
       screen.getByRole("button", { name: t.clientButton(t.noClient) }),
     ).toBeDefined();
+  });
+
+  test("入力したまま画面を離れて開き直すと、入力と誤りを消す", async () => {
+    vi.mocked(createProjectAction).mockResolvedValue({
+      errors: { name: t.errors.nameRequired },
+    });
+    const page = (mode: "visible" | "hidden") => (
+      <Activity mode={mode}>
+        <ProjectForm clients={clients} />
+      </Activity>
+    );
+    const { rerender } = render(page("visible"));
+    fireEvent.change(input(t.description), { target: { value: "説明" } });
+    fireEvent.click(radio("blue"));
+    fireEvent.click(
+      screen.getByRole("button", { name: t.clientButton(t.noClient) }),
+    );
+    fireEvent.click(screen.getByRole("option", { name: "A 社" }));
+    fireEvent.click(
+      screen.getByRole("button", { name: t.actions.createSubmit }),
+    );
+    expect(await screen.findByText(t.errors.nameRequired)).toBeDefined();
+
+    // 一覧に戻ると Activity が登録画面を隠し、「新規作成」で表示し直す
+    rerender(page("hidden"));
+    rerender(page("visible"));
+
+    expect(input(t.name).value).toBe("");
+    expect(input(t.description).value).toBe("");
+    expect(radio(PROJECT_COLORS[0]).checked).toBe(true);
+    expect(
+      screen.getByRole("button", { name: t.clientButton(t.noClient) }),
+    ).toBeDefined();
+    expect(screen.queryByText(t.errors.nameRequired)).toBeNull();
   });
 
   test("入力エラーなら理由を表示し、入力した値を残す", async () => {

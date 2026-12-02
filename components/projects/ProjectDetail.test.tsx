@@ -282,6 +282,59 @@ describe("その場の編集", () => {
     expect(updateProjectAction).toHaveBeenCalledOnce();
   });
 
+  test("名前の誤りを Escape で戻すと、保存していない色で保存し直し、誤りを消す", async () => {
+    vi.mocked(updateProjectAction)
+      .mockResolvedValueOnce({ errors: { name: t.errors.nameRequired } })
+      .mockResolvedValueOnce({ errors: { name: t.errors.nameRequired } })
+      .mockResolvedValueOnce({ ok: true });
+    render(<ProjectDetail project={project} clients={clients} />);
+    fireEvent.change(input(t.name), { target: { value: "" } });
+    fireEvent.blur(input(t.name));
+    await screen.findByText(t.errors.nameRequired);
+    // 名前が空のまま色を選ぶので、色も保存されない
+    fireEvent.click(
+      screen.getByRole("radio", { name: projectColorName("blue") }),
+    );
+    await vi.waitFor(() =>
+      expect(updateProjectAction).toHaveBeenCalledTimes(2),
+    );
+
+    fireEvent.keyDown(input(t.name), { key: "Escape" });
+    fireEvent.blur(input(t.name));
+
+    await vi.waitFor(() =>
+      expect(updateProjectAction).toHaveBeenCalledTimes(3),
+    );
+    const formData = vi.mocked(updateProjectAction).mock.calls[2][2];
+    expect(formData.get("name")).toBe("社内ツール");
+    expect(formData.get("color")).toBe("blue");
+    await vi.waitFor(() =>
+      expect(screen.queryByText(t.errors.nameRequired)).toBeNull(),
+    );
+  });
+
+  test("値を変えずに名前のフォーカスを外しても、保存していないクライアントがあれば送り直し、誤りを残す", async () => {
+    vi.mocked(updateProjectAction).mockResolvedValue({
+      errors: { clientId: t.errors.nameTakenInClient },
+    });
+    render(<ProjectDetail project={project} clients={clients} />);
+    fireEvent.click(clientButton("自社"));
+    fireEvent.click(screen.getByRole("option", { name: "A 社" }));
+    expect(await screen.findByText(t.errors.nameTakenInClient)).toBeDefined();
+    expect(clientButton("A 社").getAttribute("aria-invalid")).toBe("true");
+
+    fireEvent.focus(input(t.name));
+    fireEvent.blur(input(t.name));
+
+    await vi.waitFor(() =>
+      expect(updateProjectAction).toHaveBeenCalledTimes(2),
+    );
+    expect(
+      vi.mocked(updateProjectAction).mock.calls[1][2].get("clientId"),
+    ).toBe("2");
+    expect(screen.getByText(t.errors.nameTakenInClient)).toBeDefined();
+  });
+
   test("見つからないなどの全体のエラーも表示する", async () => {
     vi.mocked(updateProjectAction).mockResolvedValue({
       errors: { form: t.errors.notFound },

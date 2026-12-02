@@ -118,6 +118,21 @@ describe("createProjectAction", () => {
     expect(listProjects(db, { archived: false })).toHaveLength(1);
   });
 
+  test.each([
+    ["大文字と小文字", "ABC", "abc"],
+    ["全角と半角", "Ａ社サイト", "A社サイト"],
+  ])("%sが違えば別の名前として登録できる", async (_, existing, name) => {
+    addProject(existing);
+
+    const result = await createProjectAction({}, form({ ...fields, name }));
+
+    expect(result).toEqual({ ok: true });
+    expect(listProjects(db, { archived: false }).map((p) => p.name)).toEqual([
+      existing,
+      name,
+    ]);
+  });
+
   test("同じクライアントに同じ名前のプロジェクトがあれば、アーカイブ済みでも登録しない", async () => {
     const a = addClient("A 社");
     const site = addProject("サイト改修", a.id);
@@ -163,7 +178,7 @@ describe("createProjectAction", () => {
 });
 
 describe("updateProjectAction（名前の重複）", () => {
-  test("移る先のクライアントに同じ名前があれば、クライアントを変えられない", async () => {
+  test("移る先のクライアントに同じ名前があれば、クライアントを変えられない（誤りはクライアントの欄に出す）", async () => {
     const a = addClient("A 社");
     const b = addClient("B 社");
     const siteA = addProject("サイト改修", a.id);
@@ -175,9 +190,24 @@ describe("updateProjectAction（名前の重複）", () => {
       form({ ...fields, name: "サイト改修", clientId: String(b.id) }),
     );
 
-    expect(result).toEqual({ errors: { name: errors.nameTaken } });
+    expect(result).toEqual({ errors: { clientId: errors.nameTakenInClient } });
     expect(getProject(db, siteA.id)?.clientId).toBe(a.id);
     expect(refresh).not.toHaveBeenCalled();
+  });
+
+  test("名前とクライアントを変えて同じ名前があれば、名前の欄に出す", async () => {
+    const a = addClient("A 社");
+    const b = addClient("B 社");
+    const appA = addProject("アプリ", a.id);
+    addProject("サイト改修", b.id);
+
+    const result = await updateProjectAction(
+      appA.id,
+      {},
+      form({ ...fields, name: "サイト改修", clientId: String(b.id) }),
+    );
+
+    expect(result).toEqual({ errors: { name: errors.nameTaken } });
   });
 
   test("別のクライアントにある名前には変えられる", async () => {
