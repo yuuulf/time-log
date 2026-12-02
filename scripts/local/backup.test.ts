@@ -1,6 +1,7 @@
 // @vitest-environment node
 import {
   existsSync,
+  mkdirSync,
   mkdtempSync,
   readdirSync,
   rmSync,
@@ -139,6 +140,61 @@ describe("バックアップをとる", () => {
       "memo.txt",
       "timelog-2026-11-18.db",
       "timelog-2026-11-19.db",
+      "timelog-2026-11-20.db",
+    ]);
+    db.close();
+  });
+
+  test("途中で失敗したら書きかけのファイルを残さず、前のバックアップは残す", async () => {
+    const { database, db } = openDatabase();
+    const backupsDir = join(dir, "backups");
+    await backup({
+      database,
+      backupsDir,
+      now: new Date("2026-11-19T12:00:00+09:00"),
+      log: silent,
+    });
+    // 名前を変える先をフォルダにして、書き終えたあとの名前の変更で失敗させる
+    mkdirSync(join(backupsDir, "timelog-2026-11-20.db", "x"), {
+      recursive: true,
+    });
+
+    await expect(
+      backup({
+        database,
+        backupsDir,
+        now: new Date("2026-11-20T12:00:00+09:00"),
+        log: silent,
+      }),
+    ).rejects.toThrow();
+
+    expect(readdirSync(backupsDir).sort()).toEqual([
+      "timelog-2026-11-19.db",
+      "timelog-2026-11-20.db",
+    ]);
+    expect(taskNames(join(backupsDir, "timelog-2026-11-19.db"))).toEqual([
+      "資料作成",
+    ]);
+    db.close();
+  });
+
+  test("前の日の書きかけのファイルを消す", async () => {
+    const { database, db } = openDatabase();
+    const backupsDir = join(dir, "backups");
+    mkdirSync(backupsDir);
+    writeFileSync(join(backupsDir, "timelog-2026-11-19.db.tmp"), "");
+    writeFileSync(join(backupsDir, "timelog-before-update.db.tmp"), "");
+    writeFileSync(join(backupsDir, "memo.tmp"), "");
+
+    await backup({
+      database,
+      backupsDir,
+      now: new Date("2026-11-20T12:00:00+09:00"),
+      log: silent,
+    });
+
+    expect(readdirSync(backupsDir).sort()).toEqual([
+      "memo.tmp",
       "timelog-2026-11-20.db",
     ]);
     db.close();
