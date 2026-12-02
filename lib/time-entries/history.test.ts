@@ -5,6 +5,7 @@ import {
   historySwitchHrefs,
   resolveHistoryPageQuery,
   resolveHistoryQuery,
+  toHistorySearchParams,
 } from "./history";
 import type { TodayView } from "./today-view";
 
@@ -292,5 +293,23 @@ describe("表示の切り替えの行き先", () => {
       list: "/history?month=2026-10",
       timeline: "/history?week=2026-10-26",
     });
+  });
+});
+
+describe("URL のクエリの読み取り", () => {
+  test("1 つの値は文字列、同じ名前の値は順を保った配列にする", () => {
+    expect(
+      toHistorySearchParams(
+        new URLSearchParams("month=2026-11&project=3&project=1&client="),
+      ),
+    ).toEqual({ month: "2026-11", project: ["3", "1"], client: "" });
+  });
+
+  test("ページと同じく、同じ名前の値は最初の値で表示を決める", () => {
+    const view = resolveHistoryQuery(
+      toHistorySearchParams(new URLSearchParams("month=2026-10&month=2026-09")),
+      now,
+    );
+    expect(view).toMatchObject({ mode: "month", month: "2026-10" });
   });
 });

@@ -22,6 +22,14 @@ function escapeField(value: string): string {
   return /[",\r\n]/.test(value) ? `"${value.replaceAll('"', '""')}"` : value;
 }
 
+/**
+ * 表計算ソフトが数式として扱う記号（= + - @・タブ・CR）で始まる値は、先頭に ' を付けて文字列として扱わせる（CSV インジェクション対策）。
+ * 利用者が入力した文字列の列（タスク名・プロジェクト・クライアント）にだけ使う
+ */
+function neutralizeFormula(value: string): string {
+  return /^[=+\-@\t\r]/.test(value) ? `'${value}` : value;
+}
+
 /** 日本時間の日付（「2026-11-18」）と時刻（「09:05:30」） */
 function dateAndTime(date: Date): [string, string] {
   const [day, time] = toDateTimeLocalValue(date).split("T");
@@ -35,9 +43,9 @@ function toRow(entry: CsvEntry): string[] {
     startTime,
     entry.endedAt ? dateAndTime(entry.endedAt)[1] : "",
     entry.endedAt ? String(entryDurationMs(entry) / MINUTE_MS) : "",
-    entry.taskName,
-    entry.project?.name ?? "",
-    entry.project?.client?.name ?? "",
+    neutralizeFormula(entry.taskName),
+    neutralizeFormula(entry.project?.name ?? ""),
+    neutralizeFormula(entry.project?.client?.name ?? ""),
   ];
 }
 

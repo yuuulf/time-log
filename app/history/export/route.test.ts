@@ -246,6 +246,48 @@ describe("絞り込み", () => {
     expect(filename(response)).toBe(name);
   });
 
+  test("同じ名前の絞り込みが 2 つあるときは、ページと同じく最初の値で絞り込む", async () => {
+    const { siteA, own } = setup();
+
+    const response = await get(
+      `?month=2026-11&project=${own.id}&project=${siteA.id}`,
+    );
+
+    expect(await tasks(response)).toEqual(["社内"]);
+    expect(filename(response)).toBe("記録 2026年11月 社内ツール.csv");
+  });
+
+  test("同じ名前の月が 2 つあるときは、ページと同じく最初の月を出す", async () => {
+    setup();
+
+    const response = await get("?month=2026-11&month=2026-10");
+
+    expect(await tasks(response)).toEqual(["A", "B", "社内", "なし"]);
+    expect(filename(response)).toBe("記録 2026年11月.csv");
+  });
+
+  test("ファイル名の ' ( ) * も % で書く", async () => {
+    const project = createProject(
+      db,
+      {
+        name: "保守(A)'s*",
+        color: DEFAULT_PROJECT_COLOR,
+        clientId: null,
+        description: "",
+      },
+      now,
+    );
+
+    const response = await get(`?month=2026-11&project=${project.id}`);
+
+    const encoded = response.headers
+      .get("Content-Disposition")!
+      .replace(/^.*filename\*=UTF-8''/, "");
+    expect(encoded).toContain("%28A%29%27s%2A");
+    expect(encoded).not.toMatch(/['()*]/);
+    expect(filename(response)).toBe("記録 2026年11月 保守(A)'s*.csv");
+  });
+
   test("絞り込みが正しくない（存在しない）ときは、すべての記録を絞り込みなしのファイル名で出す", async () => {
     setup();
 
