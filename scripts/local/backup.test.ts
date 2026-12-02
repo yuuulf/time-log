@@ -1,6 +1,7 @@
 // @vitest-environment node
 import {
   existsSync,
+  mkdirSync,
   mkdtempSync,
   readdirSync,
   rmSync,
@@ -10,7 +11,12 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import Database from "better-sqlite3";
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
-import { backup, backupFileName, backupsToDelete } from "./backup.mjs";
+import {
+  backup,
+  backupFileName,
+  backupsToDelete,
+  restoreBackup,
+} from "./backup.mjs";
 
 let dir: string;
 beforeEach(() => {
@@ -144,6 +150,91 @@ describe("バックアップをとる", () => {
     db.close();
   });
 
+  test("途中で失敗したら書きかけのファイルを残さず、前のバックアップは残す", async () => {
+    const { database, db } = openDatabase();
+    const backupsDir = join(dir, "backups");
+    await backup({
+      database,
+      backupsDir,
+      now: new Date("2026-11-19T12:00:00+09:00"),
+      log: silent,
+    });
+    // 名前を変える先をフォルダにして、書き終えたあとの名前の変更で失敗させる
+    mkdirSync(join(backupsDir, "timelog-2026-11-20.db", "x"), {
+      recursive: true,
+    });
+
+    await expect(
+      backup({
+        database,
+        backupsDir,
+        now: new Date("2026-11-20T12:00:00+09:00"),
+        log: silent,
+      }),
+    ).rejects.toThrow();
+
+    expect(readdirSync(backupsDir).sort()).toEqual([
+      "timelog-2026-11-19.db",
+      "timelog-2026-11-20.db",
+    ]);
+    expect(taskNames(join(backupsDir, "timelog-2026-11-19.db"))).toEqual([
+      "資料作成",
+    ]);
+    db.close();
+  });
+
+  test("前の日の書きかけのファイルを消す", async () => {
+    const { database, db } = openDatabase();
+    const backupsDir = join(dir, "backups");
+    mkdirSync(backupsDir);
+    writeFileSync(join(backupsDir, "timelog-2026-11-19.db.tmp"), "");
+    writeFileSync(join(backupsDir, "timelog-before-update.db.tmp"), "");
+    writeFileSync(join(backupsDir, "memo.tmp"), "");
+
+    await backup({
+      database,
+      backupsDir,
+      now: new Date("2026-11-20T12:00:00+09:00"),
+      log: silent,
+    });
+
+    expect(readdirSync(backupsDir).sort()).toEqual([
+      "memo.tmp",
+      "timelog-2026-11-20.db",
+    ]);
+    db.close();
+  });
+
+  test("名前を指定すると、その名前で作り、3 日分の数に数えない", async () => {
+    const { database, db } = openDatabase();
+    const backupsDir = join(dir, "backups");
+    for (const day of ["18", "19", "20"]) {
+      await backup({
+        database,
+        backupsDir,
+        now: new Date(`2026-11-${day}T12:00:00+09:00`),
+        log: silent,
+      });
+    }
+
+    const path = await backup({
+      database,
+      backupsDir,
+      name: "timelog-before-update.db",
+      log: silent,
+    });
+
+    expect(path).toBe(join(backupsDir, "timelog-before-update.db"));
+    expect(taskNames(path!)).toEqual(["資料作成"]);
+    expect(readdirSync(backupsDir).sort()).toEqual([
+      "timelog-2026-11-18.db",
+      "timelog-2026-11-19.db",
+      "timelog-2026-11-20.db",
+      "timelog-before-update.db",
+    ]);
+    db.close();
+  });
+
   test("記録がなければ何もせず、理由を伝える", async () => {
     const messages: string[] = [];
     const backupsDir = join(dir, "backups");
@@ -157,5 +248,38 @@ describe("バックアップをとる", () => {
     expect(path).toBeNull();
     expect(existsSync(backupsDir)).toBe(false);
     expect(messages[0]).toContain("記録がない");
+  });
+});
+
+describe("記録を戻す", () => {
+  test("-wal・-shm を消してから、記録をバックアップの内容に置き換える", async () => {
+    const createDatabase = (path: string, taskName: string) => {
+      const db = new Database(path);
+      db.exec(
+        "create table time_entries (id integer primary key, task_name text)",
+      );
+      db.prepare("insert into time_entries (task_name) values (?)").run(
+        taskName,
+      );
+      db.close();
+    };
+    const from = join(dir, "timelog-before-update.db");
+    const database = join(dir, "timelog.db");
+    createDatabase(from, "更新前");
+    createDatabase(database, "更新後");
+    writeFileSync(`${database}-wal`, "新しい版の書き込み");
+    writeFileSync(`${database}-shm`, "");
+
+    await restoreBackup({ from, database });
+
+    expect(readdirSync(dir).sort()).toEqual([
+      "timelog-before-update.db",
+      "timelog.db",
+    ]);
+    const db = new Database(database, { readonly: true });
+    expect(
+      db.prepare("select task_name from time_entries").pluck().all(),
+    ).toEqual(["更新前"]);
+    db.close();
   });
 });

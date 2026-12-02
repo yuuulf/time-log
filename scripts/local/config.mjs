@@ -18,6 +18,9 @@ export const LABELS = {
 /** 残すバックアップの数（日数） */
 export const BACKUP_KEEP = 3;
 
+/** 更新前の記録のファイル名（backups/ に置く。日付の名前の形ではないので、毎日のバックアップの数に数えない） */
+export const BEFORE_UPDATE_BACKUP = "timelog-before-update.db";
+
 /** 毎日バックアップをとる時刻 */
 export const BACKUP_TIME = { hour: 12, minute: 0 };
 
