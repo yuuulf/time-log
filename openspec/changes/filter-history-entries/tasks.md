@@ -80,7 +80,7 @@
   - 絞り込んだ CSV の中身とファイル名
   - ライト・ダークの見た目と狭い画面での折り返し
 - [x] 5.3 README.md の更新が要るかを確かめる（4.1 のほかに直すところがないか）
-- [ ] 5.4 一時的な worktree で change をアーカイブし、`openspec validate --all --strict` が通ることを確認する。そのあと PR を作成し、CI のチェックがすべて成功することを確認する
+- [x] 5.4 一時的な worktree で change をアーカイブし、`openspec validate --all --strict` が通ることを確認する。そのあと PR を作成し、CI のチェックがすべて成功することを確認する
 
 ## Workflow follow-up
 
