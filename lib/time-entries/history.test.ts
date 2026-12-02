@@ -90,6 +90,8 @@ describe("期間の表示", () => {
         to: jst("2026-10-16T00:00:00"),
       },
       values: { from: "2026-10-01", to: "2026-10-15" },
+      // 「月ごとの表示」の行き先
+      thisMonth: "2026-11",
     });
   });
 
@@ -129,6 +131,7 @@ describe("期間の表示", () => {
       mode: "rangeError",
       error: errors.rangeTooLong,
       values: { from: "2025-10-01", to: "2026-10-02" },
+      thisMonth: "2026-11",
     });
   });
 
@@ -149,6 +152,7 @@ describe("期間の表示", () => {
       mode: "rangeError",
       error: errors.dateRequired,
       values: { from: params.from ?? "", to: params.to ?? "" },
+      thisMonth: "2026-11",
     });
   });
 
@@ -235,6 +239,12 @@ describe("過去の記録ページの表示（週のカレンダー）", () => {
     expect(
       week({ week: "2026-11-16", from: "2026-10-01", to: "2026-10-15" }),
     ).toMatchObject({ mode: "range" });
+  });
+
+  test("カレンダーを覚えていても、月を指定すれば一覧の月を表示する（「月ごとの表示」の行き先）", () => {
+    expect(
+      week({ month: "2026-11", project: "none" }, "timeline"),
+    ).toMatchObject({ mode: "month", month: "2026-11" });
   });
 
   test("下限より前の週なら今週を表示する", () => {

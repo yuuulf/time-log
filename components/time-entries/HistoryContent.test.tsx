@@ -109,7 +109,7 @@ describe("期間の表示", () => {
     ).toHaveProperty("value", "資料作成");
     expect(
       screen.getByRole("link", { name: t.monthView }).getAttribute("href"),
-    ).toBe("/history");
+    ).toBe("/history?month=2026-11");
     expect(screen.queryByRole("link", { name: t.prevMonth })).toBeNull();
     expect(screen.queryByRole("button", { name: t.nextMonth })).toBeNull();
   });

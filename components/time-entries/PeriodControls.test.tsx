@@ -49,7 +49,7 @@ test("期間の指定中は「月ごとの表示」で渡したパスに戻る",
 
   expect(
     screen.getByRole("link", { name: t.monthView }).getAttribute("href"),
-  ).toBe("/summary");
+  ).toBe("/summary?month=2026-11");
   expect(screen.queryByRole("link", { name: t.prevMonth })).toBeNull();
   expect(
     screen.getByRole<HTMLInputElement>("textbox", { name: t.from }).value,
@@ -138,10 +138,16 @@ describe("引き継ぐクエリ", () => {
     expect(href(t.thisMonth)).toBe("/history?month=2026-11&project=11");
   });
 
-  test("「月ごとの表示」のリンクに付ける", () => {
+  test("「月ごとの表示」のリンクに付ける（今月を明示する）", () => {
     renderWith({ from: "2026-10-01", to: "2026-10-15" });
 
-    expect(href(t.monthView)).toBe("/history?project=11");
+    expect(href(t.monthView)).toBe("/history?month=2026-11&project=11");
+  });
+
+  test("期間の誤りのときも「月ごとの表示」は今月と引き継ぐクエリに移る", () => {
+    renderWith({ from: "2026-10-15", to: "2026-10-01" });
+
+    expect(href(t.monthView)).toBe("/history?month=2026-11&project=11");
   });
 
   test("期間のフォームに hidden の欄で入れ、期間と一緒に送る", () => {

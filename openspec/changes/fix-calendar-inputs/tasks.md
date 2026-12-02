@@ -26,7 +26,7 @@
 
 ## 2. 期間の切り替えとタイムライン
 
-- [ ] 2.1 `HistoryView` の期間の表示に `thisMonth` を持たせ、「月ごとの表示」の行き先に今月を付ける（design「「月ごとの表示」に今月を付ける」）
+- [x] 2.1 `HistoryView` の期間の表示に `thisMonth` を持たせ、「月ごとの表示」の行き先に今月を付ける（design「「月ごとの表示」に今月を付ける」）
   - `history.test.ts`・`PeriodControls.test.tsx` でテストすること: 期間・期間の誤りの表示の「月ごとの表示」の行き先が `?month=（今月）` と絞り込みのクエリであること
   - コミット: 「月ごとの表示」で覚えている表示に関係なく今月の一覧を表示する
 - [ ] 2.2 `useLiveNow` を作り、`TimelineBoard` の今の時刻の線と「今より後」の場所に使う（design「今の時刻: hook `useLiveNow`」）

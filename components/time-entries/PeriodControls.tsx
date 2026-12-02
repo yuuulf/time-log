@@ -61,8 +61,9 @@ export function PeriodControls({
           )}
         </nav>
       ) : (
+        // 今月を明示する（月の指定がないと「過去の記録」は覚えている表示がカレンダーなら今週を出すため）
         <IconLink
-          href={href()}
+          href={href({ month: view.thisMonth })}
           icon={CalendarDays}
           label={t.monthView}
           className="shrink-0"
