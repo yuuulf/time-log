@@ -2,6 +2,7 @@
 // launchd（ログイン時と毎日 12:00）と `npm run local:backup` から実行する。
 
 import {
+  copyFileSync,
   existsSync,
   mkdirSync,
   readdirSync,
@@ -54,13 +55,16 @@ export function backupsToDelete(names, keep = BACKUP_KEEP) {
  * WAL に残っている書き込み途中の分も含め、アプリが動いている間でも壊れていない複製を作る。
  * 一時ファイルに書いてから名前を変えるので、途中で止まっても同じ日の前の分は壊れない。失敗したら一時ファイルを消し、前に残った一時ファイルも次にとるときに消す。
  *
- * @param {{ database: string; backupsDir: string; now?: Date; keep?: number; log?: (message: string) => void }} options
+ * name を指定すると、日付の名前の代わりにその名前で作る（更新前の記録など。日付の名前の形でなければ、残す数に数えず消さない）。
+ *
+ * @param {{ database: string; backupsDir: string; now?: Date; name?: string; keep?: number; log?: (message: string) => void }} options
  * @returns {Promise<string | null>} 作ったバックアップのパス。記録がなければ null
  */
 export async function backup({
   database,
   backupsDir,
   now = new Date(),
+  name = backupFileName(now),
   keep = BACKUP_KEEP,
   log = console.log,
 }) {
@@ -73,7 +77,7 @@ export async function backup({
   for (const name of readdirSync(backupsDir)) {
     if (TEMP_NAME.test(name)) rmSync(join(backupsDir, name), { force: true });
   }
-  const target = join(backupsDir, backupFileName(now));
+  const target = join(backupsDir, name);
   const temp = `${target}.tmp`;
   try {
     const db = new Database(database, { readonly: true, fileMustExist: true });
@@ -100,6 +104,26 @@ export async function backup({
   }
   log(`バックアップをとりました: ${target}`);
   return target;
+}
+
+/**
+ * 記録をバックアップの内容に戻す。アプリを止めてから呼ぶ。
+ * 止めたあとでも残っていることがある -wal・-shm を消し（残すと戻したあとの記録に混ざる）、
+ * 一時ファイルに写してから名前を変える
+ *
+ * @param {{ from: string; database: string }} options
+ */
+export async function restoreBackup({ from, database }) {
+  rmSync(`${database}-wal`, { force: true });
+  rmSync(`${database}-shm`, { force: true });
+  const temp = `${database}.tmp`;
+  try {
+    copyFileSync(from, temp);
+    renameSync(temp, database);
+  } catch (error) {
+    rmSync(temp, { force: true });
+    throw error;
+  }
 }
 
 // `node scripts/local/backup.mjs` で実行したとき。記録の場所は DATABASE_URL があればそれを使う
