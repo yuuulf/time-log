@@ -163,7 +163,7 @@ describe("createProjectAction", () => {
 });
 
 describe("updateProjectAction（名前の重複）", () => {
-  test("移る先のクライアントに同じ名前があれば、クライアントを変えられない", async () => {
+  test("移る先のクライアントに同じ名前があれば、クライアントを変えられない（誤りはクライアントの欄に出す）", async () => {
     const a = addClient("A 社");
     const b = addClient("B 社");
     const siteA = addProject("サイト改修", a.id);
@@ -175,9 +175,24 @@ describe("updateProjectAction（名前の重複）", () => {
       form({ ...fields, name: "サイト改修", clientId: String(b.id) }),
     );
 
-    expect(result).toEqual({ errors: { name: errors.nameTaken } });
+    expect(result).toEqual({ errors: { clientId: errors.nameTakenInClient } });
     expect(getProject(db, siteA.id)?.clientId).toBe(a.id);
     expect(refresh).not.toHaveBeenCalled();
+  });
+
+  test("名前とクライアントを変えて同じ名前があれば、名前の欄に出す", async () => {
+    const a = addClient("A 社");
+    const b = addClient("B 社");
+    const appA = addProject("アプリ", a.id);
+    addProject("サイト改修", b.id);
+
+    const result = await updateProjectAction(
+      appA.id,
+      {},
+      form({ ...fields, name: "サイト改修", clientId: String(b.id) }),
+    );
+
+    expect(result).toEqual({ errors: { name: errors.nameTaken } });
   });
 
   test("別のクライアントにある名前には変えられる", async () => {

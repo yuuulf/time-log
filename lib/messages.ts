@@ -136,6 +136,9 @@ export const messages = {
       nameRequired: "プロジェクト名を入力してください。",
       nameTooLong: "プロジェクト名は100文字以内で入力してください。",
       nameTaken: "同じ名前のプロジェクトがあります。",
+      /** クライアントだけを変えて、移る先に同じ名前のプロジェクトがあるとき */
+      nameTakenInClient:
+        "選んだクライアントに同じ名前のプロジェクトがあります。",
       clientUnavailable:
         "選んだクライアントが見つかりません。ページを読み込み直してください。",
       descriptionTooLong: "説明は1000文字以内で入力してください。",

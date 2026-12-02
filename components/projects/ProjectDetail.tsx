@@ -99,23 +99,23 @@ export function ProjectDetail({
     });
   };
 
-  /** その欄のエラーを消す。保存済みの値に戻したときは、保存しないのでここで消す */
-  const clearError = (field: keyof Values) => {
-    if (!errors[field]) return;
-    setErrors((current) => {
-      const next = { ...current };
-      delete next[field];
-      return next;
-    });
+  /**
+   * 欄を保存済みの値に戻したとき。ほかの欄（色・クライアントを含む）に保存していない値が残っていれば、
+   * その値で保存し直す（誤りがあれば理由を出す）。どの欄も保存済みと同じなら誤りの表示を消す
+   */
+  const handleRevert = (next: Values) => {
+    if (FIELDS.some((f) => next[f] !== saved[f])) save(next);
+    else setErrors({});
   };
 
   const handleBlur = (field: TextField) => {
     if (skipBlurSave.current) {
+      // Escape で戻した直後。state はまだ古いので、戻した値で判断する
       skipBlurSave.current = false;
-      clearError(field);
+      handleRevert({ ...values, [field]: saved[field] });
       return;
     }
-    if (values[field] === saved[field]) clearError(field);
+    if (values[field] === saved[field]) handleRevert(values);
     else save(values);
   };
 
