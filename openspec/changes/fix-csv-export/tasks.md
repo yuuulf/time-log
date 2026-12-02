@@ -2,7 +2,7 @@
 
 ## 1. CSV 出力
 
-- [ ] 1.1 `lib/time-entries/history.ts` に `toHistorySearchParams` を作り、`app/history/export/route.ts` で `Object.fromEntries` の代わりに使う（design「クエリ: ルートで同じ名前のクエリを配列にして渡す」）
+- [x] 1.1 `lib/time-entries/history.ts` に `toHistorySearchParams` を作り、`app/history/export/route.ts` で `Object.fromEntries` の代わりに使う（design「クエリ: ルートで同じ名前のクエリを配列にして渡す」）
   - `history.test.ts` でテストすること: 1 つの値は文字列、同じ名前の値は順を保った配列になること
   - `route.test.ts` でテストすること:
     - `?month=2026-11&month=2026-10` で 11 月の記録が出て、ファイル名が「記録 2026年11月.csv」になること

@@ -9,7 +9,10 @@ import {
   filterOptions,
   resolveEntryFilter,
 } from "@/lib/time-entries/filter";
-import { resolveHistoryQuery } from "@/lib/time-entries/history";
+import {
+  resolveHistoryQuery,
+  toHistorySearchParams,
+} from "@/lib/time-entries/history";
 import { listEntriesBetween } from "@/lib/time-entries/repository";
 
 /** 日本語のファイル名を受け取れないブラウザ向けの名前 */
@@ -23,7 +26,8 @@ const FALLBACK_FILENAME = "timelog.csv";
 export async function GET(request: NextRequest) {
   // better-sqlite3 は同期 API のため、プリレンダーではなくリクエスト時に読むよう明示する
   await connection();
-  const params = Object.fromEntries(request.nextUrl.searchParams);
+  // 同じ名前のクエリが複数あっても、ページと同じく最初の値を使う
+  const params = toHistorySearchParams(request.nextUrl.searchParams);
   const view = resolveHistoryQuery(params, new Date());
   if (view.mode === "rangeError") {
     return new Response(view.error, {

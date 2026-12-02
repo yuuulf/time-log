@@ -59,6 +59,21 @@ export type HistoryView =
       thisMonth: string;
     };
 
+/**
+ * URL のクエリを、ページが受け取る searchParams と同じ形（同じ名前が複数あれば配列、1 つなら文字列）にする。
+ * CSV のルートでも、ページと同じく最初の値を使わせるために使う
+ */
+export function toHistorySearchParams(
+  searchParams: URLSearchParams,
+): HistorySearchParams {
+  const params: HistorySearchParams = {};
+  for (const key of new Set(searchParams.keys())) {
+    const values = searchParams.getAll(key);
+    params[key] = values.length === 1 ? values[0] : values;
+  }
+  return params;
+}
+
 function first(value: string | string[] | undefined): string | undefined {
   return Array.isArray(value) ? value[0] : value;
 }
