@@ -1,7 +1,13 @@
 // 普段使いの導入と更新で共通の処理。コマンドの実行やファイルの操作は差し替えられるようにして、テストでは偽物を渡す。
 
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  renameSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { delimiter, join } from "node:path";
 import { parseArgs } from "node:util";
 import Database from "better-sqlite3";
@@ -38,17 +44,27 @@ export function runCommand(command, args, { cwd, allowFailure = false } = {}) {
 }
 
 /**
- * SQLite のオンラインバックアップで記録を写す（WAL の書き込み途中の分も含む）
+ * SQLite のオンラインバックアップで記録を写す（WAL の書き込み途中の分も含む）。
+ * 一時ファイル（`${to}.tmp`）に写し終えてから名前を変えるので、途中で止まっても不完全な記録を to に残さない。
+ * 失敗したら一時ファイルを消す
  *
  * @param {string} from
  * @param {string} to
  */
 export async function copyDatabase(from, to) {
-  const db = new Database(from, { readonly: true, fileMustExist: true });
+  const temp = `${to}.tmp`;
+  rmSync(temp, { force: true });
   try {
-    await db.backup(to);
-  } finally {
-    db.close();
+    const db = new Database(from, { readonly: true, fileMustExist: true });
+    try {
+      await db.backup(temp);
+    } finally {
+      db.close();
+    }
+    renameSync(temp, to);
+  } catch (error) {
+    rmSync(temp, { force: true });
+    throw error;
   }
 }
 
