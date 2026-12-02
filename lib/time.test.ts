@@ -21,6 +21,8 @@ import {
   monthRange,
   parseDateInput,
   parseDateTimeLocalValue,
+  isBeforeMinDate,
+  MIN_MONTH,
   parseDateValue,
   parseMonthValue,
   splitByJstDay,
@@ -165,6 +167,21 @@ describe("日付の値", () => {
       expect(parseDateValue(value)).toBeNull();
     },
   );
+
+  test("指定できるいちばん前の日（2000年1月1日）は読め、それより前は null", () => {
+    expect(parseDateValue("2000-01-01")).toEqual(
+      new Date("1999-12-31T15:00:00Z"),
+    );
+    expect(parseDateValue("1999-12-31")).toBeNull();
+    expect(parseDateValue("0999-01-01")).toBeNull();
+  });
+
+  test("下限より前かを形式の正しい日付だけで見分ける", () => {
+    expect(isBeforeMinDate("1999-12-31")).toBe(true);
+    expect(isBeforeMinDate("2000-01-01")).toBe(false);
+    expect(isBeforeMinDate("")).toBe(false);
+    expect(isBeforeMinDate("1999/12/31")).toBe(false);
+  });
 });
 
 describe("その日の範囲", () => {
@@ -259,6 +276,12 @@ describe("月", () => {
       expect(parseMonthValue(value)).toBeNull();
     },
   );
+
+  test("指定できるいちばん前の月（2000年1月）は読め、それより前は null", () => {
+    expect(parseMonthValue("2000-01")).toEqual(MIN_MONTH);
+    expect(parseMonthValue("1999-12")).toBeNull();
+    expect(parseMonthValue("0999-01")).toBeNull();
+  });
 
   test("今月は日本時間で決まる", () => {
     // 2026-10-31 15:30（UTC）は日本時間で 2026-11-01 00:30

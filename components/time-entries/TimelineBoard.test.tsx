@@ -1,8 +1,12 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { messages } from "@/lib/messages";
 import { MINUTE_PX, TimelineBoard } from "./TimelineBoard";
 
+// 今の時刻を進める hook（useLiveNow）が日付の変わり目で読み直しに使う
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ refresh: vi.fn() }),
+}));
 vi.mock("@/lib/time-entries/actions", () => ({
   createEntryAction: vi.fn(),
   updateEntryAction: vi.fn(),
@@ -71,4 +75,39 @@ test("複数の日のときは、選んだ列の日の入力欄をその列の�
   const start = screen.getByLabelText(t.startedAt) as HTMLInputElement;
   expect(start.value.startsWith("2026-11-18T10:30")).toBe(true);
   expect(editor()!.style.left).toContain("18rem");
+});
+
+test("開いたままでも、10 分ごとに今の時刻の線と今より後の場所を進め、進んだ分は追加できる", () => {
+  vi.useFakeTimers({ toFake: ["Date", "setInterval", "clearInterval"] });
+  vi.setSystemTime(now);
+  render(
+    <TimelineBoard
+      days={[day(24)]}
+      now={now}
+      gutter="2rem"
+      projects={[]}
+      suggestions={[]}
+    />,
+  );
+  expect(screen.getByTestId("timeline-now").style.top).toBe(
+    `${15 * 60 * MINUTE_PX}px`,
+  );
+
+  // 10 分たつ前には進まない
+  act(() => vi.advanceTimersByTime(9 * 60 * 1000));
+  expect(screen.getByTestId("timeline-now").style.top).toBe(
+    `${15 * 60 * MINUTE_PX}px`,
+  );
+
+  // 操作しないまま 16:00 になる
+  act(() => vi.advanceTimersByTime(51 * 60 * 1000));
+
+  expect(screen.getByTestId("timeline-now").style.top).toBe(
+    `${16 * 60 * MINUTE_PX}px`,
+  );
+  expect(screen.getByTestId("timeline-future").style.top).toBe(
+    `${16 * 60 * MINUTE_PX}px`,
+  );
+  clickColumn(0, 15 * 60 + 20);
+  expect(editor()).not.toBeNull();
 });

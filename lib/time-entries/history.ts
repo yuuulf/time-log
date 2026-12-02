@@ -5,6 +5,7 @@ import {
   currentMonth,
   formatMonthHeading,
   formatRangeHeading,
+  isBeforeMinDate,
   monthRange,
   parseDateValue,
   parseMonthValue,
@@ -47,11 +48,15 @@ export type HistoryView =
       range: DateRange;
       /** 入力欄に戻す値 */
       values: { from: string; to: string };
+      /** 今月の値（「月ごとの表示」の行き先） */
+      thisMonth: string;
     }
   | {
       mode: "rangeError";
       error: string;
       values: { from: string; to: string };
+      /** 今月の値（「月ごとの表示」の行き先） */
+      thisMonth: string;
     };
 
 function first(value: string | string[] | undefined): string | undefined {
@@ -69,7 +74,10 @@ export function resolveHistoryQuery(
   const from = first(params.from);
   const to = first(params.to);
   if (from !== undefined || to !== undefined) {
-    return resolveRange(from ?? "", to ?? "");
+    return {
+      ...resolveRange(from ?? "", to ?? ""),
+      thisMonth: toMonthValue(currentMonth(now)),
+    };
   }
   return resolveMonth(first(params.month), currentMonth(now));
 }
@@ -93,11 +101,19 @@ function resolveMonth(
   };
 }
 
-function resolveRange(from: string, to: string): HistoryView {
+function resolveRange(
+  from: string,
+  to: string,
+):
+  | Omit<Extract<HistoryView, { mode: "range" }>, "thisMonth">
+  | Omit<Extract<HistoryView, { mode: "rangeError" }>, "thisMonth"> {
   const values = { from, to };
   const errors = messages.history.errors;
   const firstDay = parseDateValue(from);
   const lastDay = parseDateValue(to);
+  if (isBeforeMinDate(from) || isBeforeMinDate(to)) {
+    return { mode: "rangeError", error: errors.dateTooEarly, values };
+  }
   if (!firstDay || !lastDay) {
     return { mode: "rangeError", error: errors.dateRequired, values };
   }

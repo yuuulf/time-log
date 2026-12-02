@@ -16,6 +16,7 @@ import {
   type TimeRange,
 } from "@/lib/time-entries/timeline";
 import type { EntryItemData } from "./EntryItem";
+import { useLiveNow } from "./useLiveNow";
 import { TimelineEntryEditor, type RequestClose } from "./TimelineEntryEditor";
 
 const t = messages.timeEntries;
@@ -54,7 +55,7 @@ export type TimelineDay = {
 type Props = {
   /** 左から並べる日の列（今日のタイムラインは 1 日、週のカレンダーは 7 日） */
   days: TimelineDay[];
-  /** 描いた時点の時刻。今の時刻の線と、今より後の場所に使う */
+  /** 描いた時点の時刻。開いたときのスクロールの位置に使い、今の時刻の線と今より後の場所はここから 10 分ごとに進める */
   now: Date;
   /** 帯の右に残す幅。記録のある時間でも、ここを選んで記録を追加できる */
   gutter: string;
@@ -74,7 +75,8 @@ type EditorState = (
 /**
  * タイムラインの格子。左に 0 時〜24 時の目盛り、右に日の列を並べ、記録をプロジェクトの色の帯で置く。
  * 帯のない場所を選ぶとその日の記録の追加の入力欄を、帯を選ぶと修正の入力欄を開く（入力欄は同時に 1 つ）。
- * 今日の列には今の時刻の線を引き、今より後の場所では追加しない。開いたときは見せる時刻のあたりまでスクロールする
+ * 今日の列には今の時刻の線を引き（開いたままでも 10 分ごとに進める）、今より後の場所では追加しない。
+ * 開いたときは見せる時刻のあたりまでスクロールする
  */
 export function TimelineBoard({
   days,
@@ -84,6 +86,8 @@ export function TimelineBoard({
   projects,
   suggestions,
 }: Props) {
+  // 今の時刻の線と今より後の場所に使う、開いたままでも 10 分ごとに進む時刻
+  const liveNow = useLiveNow(now);
   const scrollRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const scroller = scrollRef.current;
@@ -210,7 +214,7 @@ export function TimelineBoard({
             <DayColumn
               key={day.dayStart.getTime()}
               day={day}
-              now={now}
+              now={liveNow}
               gutter={gutter}
               bordered={days.length > 1}
               onCreate={(range, minute) =>

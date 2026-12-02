@@ -163,7 +163,7 @@ test("期間を指定すると、期間の見出しで集計し、「月ごと�
     screen
       .getByRole("link", { name: messages.history.monthView })
       .getAttribute("href"),
-  ).toBe("/summary");
+  ).toBe("/summary?month=2026-11");
   expect(rows(t.weekly).map(([week]) => week)).toEqual([
     "10月20日（火）〜10月25日（日）",
     "10月26日（月）〜11月1日（日）",

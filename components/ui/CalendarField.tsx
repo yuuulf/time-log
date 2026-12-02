@@ -1,6 +1,12 @@
 "use client";
 
-import { useId, useState, type KeyboardEvent } from "react";
+import {
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type KeyboardEvent,
+} from "react";
 import { flushSync } from "react-dom";
 import { CalendarDays } from "lucide-react";
 import {
@@ -20,6 +26,9 @@ export type CalendarFieldLabels = MonthCalendarLabels & {
   /** カレンダーを開くボタンの名前（例: 「開始日のカレンダー」）。サーバー部品から渡せるよう文字にする */
   calendar: string;
 };
+
+/** 開いたカレンダーと画面の端の間に残す幅（px） */
+const VIEWPORT_MARGIN_PX = 8;
 
 type Props = {
   /** フォームで送る値の名前。値は「2026-10-01」の形（未入力なら空） */
@@ -93,6 +102,19 @@ export function CalendarField({
 
   const inputValue = editing ? text : selected ? display(selected) : "";
 
+  // 開いたカレンダーが画面の右端からはみ出すときは、はみ出す分だけ左にずらす（左端は画面の外に出さない）
+  const popoverRef = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const popover = popoverRef.current;
+    if (!open || !popover) return;
+    const rect = popover.getBoundingClientRect();
+    const overflow =
+      rect.right - (document.documentElement.clientWidth - VIEWPORT_MARGIN_PX);
+    if (overflow <= 0) return;
+    const shift = Math.min(overflow, rect.left - VIEWPORT_MARGIN_PX);
+    if (shift > 0) popover.style.left = `${-shift}px`;
+  }, [open]);
+
   return (
     <div ref={rootRef} className="relative min-w-0 flex-1" {...rootProps}>
       <input
@@ -136,6 +158,7 @@ export function CalendarField({
       {open && (
         // 週のカレンダーの列の見出し（sticky、z-30）などより手前に出す
         <div
+          ref={popoverRef}
           role="dialog"
           aria-label={labels.calendar}
           className="absolute top-full left-0 z-40 mt-1 w-72 rounded-md border border-border bg-background p-3 shadow-lg"
