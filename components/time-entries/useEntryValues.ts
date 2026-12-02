@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import {
   updateEntryAction,
   type ActionState,
@@ -46,6 +46,13 @@ export function useEntryValues(entry: EntryItemData) {
     });
   }
 
+  // 送った値の、操作のときに見る写し。閉じる処理は保存を待ったあとに判断するので、描いた時点の sent では古いことがある
+  const sentRef = useRef<Values | null>(null);
+  const savedKey = FIELDS.map((f) => saved[f]).join("\n");
+  useEffect(() => {
+    sentRef.current = null;
+  }, [savedKey]);
+
   const [, startSaving] = useTransition();
   // 保存中の保存の結果。閉じるときに待つ
   const pendingRef = useRef<Promise<boolean> | null>(null);
@@ -58,12 +65,16 @@ export function useEntryValues(entry: EntryItemData) {
     formData.set("startedAt", next.startedAt);
     if (!isRunning) formData.set("endedAt", next.endedAt);
     setSent(next);
+    sentRef.current = next;
     const promise = new Promise<boolean>((resolve) => {
       startSaving(async () => {
         const result = await updateEntryAction(entry.id, {}, formData);
         const ok = result.ok === true;
         setErrors(ok ? {} : (result.errors ?? {}));
-        if (!ok) setSent(null);
+        if (!ok) {
+          setSent(null);
+          sentRef.current = null;
+        }
         resolve(ok);
       });
     });
@@ -78,9 +89,13 @@ export function useEntryValues(entry: EntryItemData) {
   const fields = FIELDS.filter((f) => !(isRunning && f === "endedAt"));
 
   /** 保存済みの値とも送った値とも違う（送っていない）欄か */
-  const isUnsaved = (field: Field) =>
-    !sameValue(field, values[field], saved[field]) &&
-    !(sent !== null && sameValue(field, values[field], sent[field]));
+  const isUnsaved = (field: Field) => {
+    const last = sentRef.current;
+    return (
+      !sameValue(field, values[field], saved[field]) &&
+      !(last !== null && sameValue(field, values[field], last[field]))
+    );
+  };
 
   /** 送っていない値があるか */
   const hasUnsaved = () => fields.some(isUnsaved);

@@ -29,7 +29,7 @@
     - 追加の入力欄の「追加」・閉じ方（今の振る舞い）
   - `EntryTimeline.test.tsx` から `TimelineEntryEditor` だけで確かめられるテストを移す（タイムラインと組み合わせて確かめるテストは残す）
   - コミット: タイムラインの入力欄で保存された値を表示し、Enter のあとも Escape で閉じる
-- [ ] 2.3 `TimelineBoard` の `openEditor` が今の入力欄の閉じる処理を待ち、`EditEditor` の `requestClose` を閉じる処理の途中なら同じ結果を返すようにする（design「タイムラインの入力欄の切り替え」）
+- [x] 2.3 `TimelineBoard` の `openEditor` が今の入力欄の閉じる処理を待ち、`EditEditor` の `requestClose` を閉じる処理の途中なら同じ結果を返すようにする（design「タイムラインの入力欄の切り替え」）
   - `EntryTimeline.test.tsx` でテストすること:
     - 誤りがあるまま別の帯・空いている場所を選ぶと、入力欄と理由が残ること
     - 保存できる値のまま空いている場所を選ぶと、保存してから追加の入力欄が開くこと

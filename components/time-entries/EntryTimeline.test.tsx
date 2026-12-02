@@ -721,4 +721,77 @@ describe("タイムラインでの記録の修正と削除", () => {
     expect(editor()).toBeNull();
     expect(document.activeElement).toBe(block);
   });
+
+  describe("入力欄を開いたまま別の場所を選ぶ", () => {
+    /** 外側を押したときと同じく pointerdown のあとに click する */
+    const select = async (element: HTMLElement, click: () => void) => {
+      await act(async () => {
+        fireEvent.pointerDown(element);
+        click();
+      });
+    };
+
+    test("誤りがあるまま別の帯を選ぶと、新しい入力欄は開かず、入力した値と理由が残る", async () => {
+      vi.mocked(updateEntryAction).mockResolvedValue({
+        errors: { taskName: t.errors.taskNameTooLong },
+      });
+      openBlock(/^資料作成 /);
+      fireEvent.change(field(t.taskName)!, {
+        target: { value: "あ".repeat(201) },
+      });
+
+      const block = screen.getByRole("button", { name: /^打ち合わせ / });
+      await select(block, () => fireEvent.click(block));
+
+      expect(screen.getAllByRole("dialog")).toHaveLength(1);
+      expect(field(t.taskName)!.value).toBe("あ".repeat(201));
+      expect(within(editor()!).getByRole("alert").textContent).toBe(
+        t.errors.taskNameTooLong,
+      );
+      expect(updateEntryAction).toHaveBeenCalledOnce();
+    });
+
+    test("保存できる値のまま空いている場所を選ぶと、保存してから追加の入力欄が開く", async () => {
+      openBlock(/^資料作成 /);
+      fireEvent.change(field(t.taskName)!, {
+        target: { value: "資料レビュー" },
+      });
+
+      await select(screen.getByTestId("timeline-area"), () =>
+        clickArea(12 * 60),
+      );
+
+      expect(updateEntryAction).toHaveBeenCalledOnce();
+      expect(sent().formData.get("taskName")).toBe("資料レビュー");
+      expect(screen.getAllByRole("dialog")).toHaveLength(1);
+      expect(
+        within(editor()!).getByRole("button", { name: t.timeline.create }),
+      ).toBeDefined();
+    });
+
+    test("変えていなければ、1 回の操作で選んだ帯の入力欄が開く", async () => {
+      openBlock(/^資料作成 /);
+
+      const block = screen.getByRole("button", { name: /^打ち合わせ / });
+      await select(block, () => fireEvent.click(block));
+
+      expect(updateEntryAction).not.toHaveBeenCalled();
+      expect(screen.getAllByRole("dialog")).toHaveLength(1);
+      expect(field(t.taskName)!.value).toBe("打ち合わせ");
+    });
+
+    test("キーボードで別の帯に移って選んでも、保存してから開く", async () => {
+      openBlock(/^資料作成 /);
+      fireEvent.change(field(t.taskName)!, {
+        target: { value: "資料レビュー" },
+      });
+
+      await act(async () => {
+        fireEvent.click(screen.getByRole("button", { name: /^打ち合わせ / }));
+      });
+
+      expect(updateEntryAction).toHaveBeenCalledOnce();
+      expect(field(t.taskName)!.value).toBe("打ち合わせ");
+    });
+  });
 });

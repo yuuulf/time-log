@@ -32,6 +32,13 @@ import { useEntryValues } from "./useEntryValues";
 
 const t = messages.timeEntries;
 
+/**
+ * 入力欄の閉じる処理。閉じたら true、誤りで閉じなかったら false（追加の入力欄はその場で閉じて何も返さない）
+ */
+export type RequestClose = (
+  returnFocus: boolean,
+) => void | boolean | Promise<boolean>;
+
 type Errors = NonNullable<ActionState["errors"]>;
 
 type Common = {
@@ -45,6 +52,8 @@ type Common = {
   left?: string;
   /** 入力欄を閉じるときに呼ぶ。returnFocus が true なら開く前の場所にフォーカスを戻す */
   onClose: (returnFocus: boolean) => void;
+  /** 入力欄の閉じる処理を入れる場所。タイムラインが別の入力欄を開く前に呼ぶ */
+  requestCloseRef?: { current: RequestClose | null };
 };
 
 type Props = Common &
@@ -75,6 +84,7 @@ function EditorPanel({
   top,
   left,
   requestClose,
+  requestCloseRef: outerRequestCloseRef,
   onEscape,
   menu,
   taskNameRef,
@@ -82,7 +92,8 @@ function EditorPanel({
 }: {
   top: number;
   left?: string;
-  requestClose: (returnFocus: boolean) => void;
+  requestClose: RequestClose;
+  requestCloseRef?: { current: RequestClose | null };
   onEscape: () => void;
   menu?: ReactNode;
   taskNameRef: RefObject<HTMLInputElement | null>;
@@ -93,7 +104,14 @@ function EditorPanel({
   const requestCloseRef = useRef(requestClose);
   useEffect(() => {
     requestCloseRef.current = requestClose;
+    if (outerRequestCloseRef) outerRequestCloseRef.current = requestClose;
   });
+  useEffect(() => {
+    if (!outerRequestCloseRef) return;
+    return () => {
+      outerRequestCloseRef.current = null;
+    };
+  }, [outerRequestCloseRef]);
 
   // 開いたらタスク名にフォーカスし、入力欄が見える位置までスクロールする
   useEffect(() => {
@@ -104,7 +122,7 @@ function EditorPanel({
   useEffect(() => {
     const onPointerDown = (event: Event) => {
       if (!rootRef.current?.contains(event.target as Node)) {
-        requestCloseRef.current(false);
+        void requestCloseRef.current(false);
       }
     };
     document.addEventListener("pointerdown", onPointerDown);
@@ -135,7 +153,7 @@ function EditorPanel({
           variant="ghost"
           // 押したときに入力欄のフォーカスを外さない（blur の保存と閉じるときの保存を二重にしない）
           onMouseDown={(event) => event.preventDefault()}
-          onClick={() => requestClose(true)}
+          onClick={() => void requestClose(true)}
         />
       </div>
       {children}
@@ -184,6 +202,7 @@ function CreateEditor({
   top,
   left,
   onClose,
+  requestCloseRef,
 }: Common & { range: TimeRange }) {
   const id = useId();
   const taskNameRef = useRef<HTMLInputElement>(null);
@@ -206,6 +225,7 @@ function CreateEditor({
       top={top}
       left={left}
       requestClose={onClose}
+      requestCloseRef={requestCloseRef}
       onEscape={() => onClose(true)}
       taskNameRef={taskNameRef}
     >
@@ -322,6 +342,7 @@ function EditEditor({
   top,
   left,
   onClose,
+  requestCloseRef,
 }: Common & { entry: EntryItemData }) {
   const id = useId();
   const taskNameRef = useRef<HTMLInputElement>(null);
@@ -346,21 +367,35 @@ function EditEditor({
   const skipBlurSave = useRef(false);
 
   /**
-   * 「閉じる」・外側を押したとき。保存中ならその結果を待ち、送っていない値があれば保存してから閉じる。
-   * 誤りなら開いたままにする
+   * 閉じる。保存中ならその結果を待ち、送っていない値があれば保存してから閉じる。誤りなら開いたままにする。
+   * 保存を待たないときは、await を挟まずにその場で閉じる（続く click の時点で閉じているように）
    */
-  const requestClose = async (returnFocus: boolean) => {
+  const close = async (returnFocus: boolean) => {
     skipBlurSave.current = true;
     const inFlight = pending();
     if (inFlight && !(await inFlight)) {
       skipBlurSave.current = false;
-      return;
+      return false;
     }
     if (hasUnsaved() && !(await save(values, projectId))) {
       skipBlurSave.current = false;
-      return;
+      return false;
     }
     onClose(returnFocus);
+    return true;
+  };
+
+  // 閉じる処理の途中の結果。外側の pointerdown と、続く click（別の入力欄を開く）で 2 回呼ばれても保存を 1 回にする
+  const closingRef = useRef<Promise<boolean> | null>(null);
+  /** 「閉じる」・外側を押したとき・タイムラインが別の入力欄を開くとき。閉じる処理の途中なら同じ結果を返す */
+  const requestClose = (returnFocus: boolean) => {
+    if (closingRef.current) return closingRef.current;
+    const closing = close(returnFocus);
+    closingRef.current = closing;
+    void closing.then(() => {
+      if (closingRef.current === closing) closingRef.current = null;
+    });
+    return closing;
   };
 
   const handleBlur = () => {
@@ -397,6 +432,7 @@ function EditEditor({
       top={top}
       left={left}
       requestClose={requestClose}
+      requestCloseRef={requestCloseRef}
       onEscape={() => {
         skipBlurSave.current = true;
         onClose(true);
