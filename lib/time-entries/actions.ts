@@ -84,6 +84,25 @@ export async function startEntryAction(
   return { ok: true };
 }
 
+/**
+ * 終了した記録を再開する。その記録と同じタスク名・プロジェクト（アーカイブしていても）で記録を始める。
+ * 記録中の記録は同じ時刻で終了する
+ */
+export async function resumeEntryAction(id: number): Promise<ActionState> {
+  if (!isValidId(id)) return notFound;
+  const db = getDb();
+  const entry = getEntry(db, id);
+  if (!entry) return notFound;
+
+  startEntry(db, {
+    taskName: entry.taskName,
+    projectId: entry.projectId,
+    now: new Date(),
+  });
+  refresh();
+  return { ok: true };
+}
+
 /** 終了済みの記録を追加する（タイムラインの入力欄から）。記録中の記録は変えない */
 export async function createEntryAction(
   _prev: ActionState,

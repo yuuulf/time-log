@@ -6,10 +6,10 @@ import { EntryItem, type EntryItemData } from "./EntryItem";
 vi.mock("@/lib/time-entries/actions", () => ({
   updateEntryAction: vi.fn(),
   deleteEntryAction: vi.fn(),
-  startEntryAction: vi.fn(),
+  resumeEntryAction: vi.fn(),
 }));
 
-const { updateEntryAction, deleteEntryAction, startEntryAction } =
+const { updateEntryAction, deleteEntryAction, resumeEntryAction } =
   await import("@/lib/time-entries/actions");
 const t = messages.timeEntries;
 const at = (time: string) => new Date(`2026-11-18T${time}+09:00`);
@@ -25,7 +25,7 @@ const running: EntryItemData = { ...finished, id: 2, endedAt: null };
 beforeEach(() => {
   vi.mocked(updateEntryAction).mockReset().mockResolvedValue({ ok: true });
   vi.mocked(deleteEntryAction).mockReset().mockResolvedValue({ ok: true });
-  vi.mocked(startEntryAction).mockReset().mockResolvedValue({ ok: true });
+  vi.mocked(resumeEntryAction).mockReset().mockResolvedValue({ ok: true });
 });
 
 afterEach(() => {
@@ -533,26 +533,16 @@ describe("削除", () => {
 });
 
 describe("再開", () => {
-  test("終了した記録の再開ボタンで、同じタスク名で記録を始める", async () => {
+  test("終了した記録の再開ボタンで、記録の id を渡して記録を始める", async () => {
     render(<EntryItem entry={finished} />);
 
     fireEvent.click(screen.getByRole("button", { name: t.actions.resume }));
 
-    await vi.waitFor(() => expect(startEntryAction).toHaveBeenCalledOnce());
-    const [, formData] = vi.mocked(startEntryAction).mock.calls[0];
-    expect(formData.get("taskName")).toBe("資料作成");
+    await vi.waitFor(() =>
+      expect(resumeEntryAction).toHaveBeenCalledExactlyOnceWith(finished.id),
+    );
     // 元の記録の表示は変わらない
     expect(field(t.taskName).value).toBe("資料作成");
-  });
-
-  test("タスク名のない記録は、タスク名を空にして記録を始める", async () => {
-    render(<EntryItem entry={{ ...finished, taskName: "" }} />);
-
-    fireEvent.click(screen.getByRole("button", { name: t.actions.resume }));
-
-    await vi.waitFor(() => expect(startEntryAction).toHaveBeenCalledOnce());
-    const [, formData] = vi.mocked(startEntryAction).mock.calls[0];
-    expect(formData.get("taskName")).toBe("");
   });
 
   test("記録中の記録には再開ボタンを表示しない", () => {
@@ -576,15 +566,15 @@ describe("再開", () => {
   });
 
   test("再開に失敗したら理由を表示する", async () => {
-    vi.mocked(startEntryAction).mockResolvedValue({
-      errors: { taskName: t.errors.taskNameTooLong },
+    vi.mocked(resumeEntryAction).mockResolvedValue({
+      errors: { form: t.errors.notFound },
     });
     render(<EntryItem entry={finished} />);
 
     fireEvent.click(screen.getByRole("button", { name: t.actions.resume }));
 
     expect((await screen.findByRole("alert")).textContent).toBe(
-      t.errors.taskNameTooLong,
+      t.errors.notFound,
     );
   });
 });
@@ -702,27 +692,5 @@ describe("プロジェクト", () => {
     );
 
     expect(pickerButton("A 社サイト改修")).toBeDefined();
-  });
-
-  test("再開ボタンは元の記録のプロジェクトを送る", async () => {
-    render(<EntryItem entry={withProject} projects={projects} />);
-
-    fireEvent.click(screen.getByRole("button", { name: t.actions.resume }));
-
-    await vi.waitFor(() => expect(startEntryAction).toHaveBeenCalledOnce());
-    const formData = vi.mocked(startEntryAction).mock.calls[0][1];
-    expect(formData.get("taskName")).toBe("資料作成");
-    expect(formData.get("projectId")).toBe("1");
-  });
-
-  test("プロジェクトのない記録の再開は「プロジェクトなし」を送る", async () => {
-    render(<EntryItem entry={finished} projects={projects} />);
-
-    fireEvent.click(screen.getByRole("button", { name: t.actions.resume }));
-
-    await vi.waitFor(() => expect(startEntryAction).toHaveBeenCalledOnce());
-    expect(vi.mocked(startEntryAction).mock.calls[0][1].get("projectId")).toBe(
-      "",
-    );
   });
 });

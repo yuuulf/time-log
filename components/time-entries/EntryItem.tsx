@@ -16,7 +16,7 @@ import { IconButton } from "@/components/ui/IconButton";
 import { fieldFocusClassName } from "@/components/ui/fieldStyles";
 import {
   deleteEntryAction,
-  startEntryAction,
+  resumeEntryAction,
 } from "@/lib/time-entries/actions";
 import { isComposing } from "@/lib/keyboard";
 import { FIELDS, type Field } from "./entryValues";
@@ -84,11 +84,12 @@ export function EntryItem({
 
   const [deleteError, setDeleteError] = useState<string>();
   const [deleting, startDeleting] = useTransition();
+  // 再開は記録の id から、元の記録と同じタスク名・プロジェクトで始める
   const [resumeState, resumeAction, resuming] = useActionState(
-    startEntryAction,
+    () => resumeEntryAction(entry.id),
     {},
   );
-  const resumeError = resumeState.errors?.taskName ?? resumeState.errors?.form;
+  const resumeError = resumeState.errors?.form;
 
   /** その欄のエラーを消す（Escape で保存済みの値に戻したとき） */
   const clearError = (field: Field) => {
@@ -246,12 +247,6 @@ export function EntryItem({
                 <span aria-hidden="true" className="size-10 shrink-0" />
               ) : (
                 <form action={resumeAction}>
-                  <input type="hidden" name="taskName" value={entry.taskName} />
-                  <input
-                    type="hidden"
-                    name="projectId"
-                    value={entry.project ? String(entry.project.id) : ""}
-                  />
                   <IconButton
                     type="submit"
                     icon={Play}
