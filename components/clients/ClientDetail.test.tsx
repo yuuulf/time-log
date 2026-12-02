@@ -249,3 +249,11 @@ describe("その場の編集", () => {
     ).toBeDefined();
   });
 });
+
+test("見出しの下はほかのページと同じ 16px（戻るリンクと見出しのまとまりに mb-4）", () => {
+  render(<ClientDetail client={client} projects={projects} />);
+
+  expect(
+    screen.getByRole("heading", { level: 1 }).parentElement?.className,
+  ).toContain("mb-4");
+});

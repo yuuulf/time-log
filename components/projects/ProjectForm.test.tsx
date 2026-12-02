@@ -251,3 +251,11 @@ test("見出しはほかのページと同じ 20px の太字", () => {
     "text-xl",
   );
 });
+
+test("見出しの下はほかのページと同じ 16px（戻るリンクと見出しのまとまりに mb-4）", () => {
+  render(<ProjectForm clients={clients} />);
+
+  expect(
+    screen.getByRole("heading", { level: 1 }).parentElement?.className,
+  ).toContain("mb-4");
+});

@@ -60,7 +60,8 @@ function ClientFormBody() {
       }}
       className="space-y-6"
     >
-      <div className="space-y-2">
+      {/* 見出しの下はほかのページと同じ 16px（外側の space-y-6 の 24px を詰める） */}
+      <div className="mb-4 space-y-2">
         <ClientBackLink />
         <h1 className="text-xl font-bold text-foreground">{t.formHeading}</h1>
       </div>
