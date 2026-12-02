@@ -185,7 +185,7 @@ export function EntryItem({
             tabIndex={showInput ? -1 : 0}
             className={`w-full rounded-md border border-transparent px-2 py-1.5 text-left text-foreground tabular-nums hover:border-border ${showInput ? "invisible" : ""}`}
           >
-            {date ? formatTime(date) : "--:--"}
+            {date ? formatTime(date) : t.noTime}
           </button>
         )}
         {showInput &&
@@ -223,7 +223,7 @@ export function EntryItem({
           <div className="flex flex-wrap items-center gap-x-1">
             {timeField("startedAt", t.startedAt)}
             <span aria-hidden="true" className="text-muted">
-              –
+              {t.timeSeparator}
             </span>
             {isRunning ? (
               // 終了時刻の欄の代わりに空きを置き、他の行と列を揃える

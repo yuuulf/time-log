@@ -24,6 +24,10 @@ export const messages = {
     projectButton: (name: string) => `プロジェクト：${name}`,
     /** 一覧の時刻のボタンの読み上げ名（例: 「開始時刻 14:58:46」） */
     timeButton: (label: string, time: string) => `${label} ${time}`,
+    /** 一覧の時刻のボタンで、時刻が読めないときの表示 */
+    noTime: "--:--",
+    /** 一覧の開始時刻と終了時刻の間の記号（読み上げない） */
+    timeSeparator: "–",
     startedAt: "開始時刻",
     endedAt: "終了時刻",
     duration: "作業時間",
