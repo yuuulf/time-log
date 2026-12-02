@@ -103,6 +103,28 @@ describe("登録", () => {
     expect(router.push).not.toHaveBeenCalled();
   });
 
+  test("選んだクライアントが選択肢から消えたら「クライアントなし」と表示し、空のクライアントを送る", async () => {
+    const { rerender } = render(<ProjectForm clients={clients} />);
+    fireEvent.change(input(t.name), { target: { value: "A 社サイト改修" } });
+    fireEvent.click(
+      screen.getByRole("button", { name: t.clientButton(t.noClient) }),
+    );
+    fireEvent.click(screen.getByRole("option", { name: "A 社" }));
+
+    // 「A 社」がアーカイブされて、選択肢が新しくなった
+    rerender(<ProjectForm clients={clients.filter((c) => c.id !== 1)} />);
+    expect(
+      screen.getByRole("button", { name: t.clientButton(t.noClient) }),
+    ).toBeDefined();
+    fireEvent.click(
+      screen.getByRole("button", { name: t.actions.createSubmit }),
+    );
+
+    await vi.waitFor(() => expect(createProjectAction).toHaveBeenCalledOnce());
+    const [, formData] = vi.mocked(createProjectAction).mock.calls[0];
+    expect(formData.get("clientId")).toBe("");
+  });
+
   test("色の選択肢は 10 個で、最初は先頭の色を選んでいる", () => {
     render(<ProjectForm clients={clients} />);
 

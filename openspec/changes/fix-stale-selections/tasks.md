@@ -20,7 +20,7 @@
 
 ## 2. プロジェクト・クライアントの画面
 
-- [ ] 2.1 `ProjectFields` の hidden の `clientId` を表示中のクライアントから作る（design「送る値は表示中の選択から作る」）
+- [x] 2.1 `ProjectFields` の hidden の `clientId` を表示中のクライアントから作る（design「送る値は表示中の選択から作る」）
   - `ProjectForm.test.tsx` でテストすること: 選んだクライアントが選択肢から消えたら、空の clientId を送ること
   - コミット: 登録画面で選択肢から消えたクライアントを送らない
 - [ ] 2.2 `ProjectForm`・`ClientForm` を、画面を離れたら作り直すようにする（design「登録画面を離れたら初期化する」）
