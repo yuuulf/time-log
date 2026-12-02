@@ -34,7 +34,7 @@
 ## 4. 確認
 
 - [x] 4.1 `npm run format` / `npm run lint` / `npm run typecheck` / `npm test` / `npm run build` がすべて成功することを確かめる。フォーマットで差分が出たら、機能変更とは別のコミットにする
-- [ ] 4.2 ユーザーの了承を得てから、普段使いの環境で `npm run local:update -- --branch fix-local-operation` を実行し、確かめる
+- [x] 4.2 ユーザーの了承を得てから、普段使いの環境で `npm run local:update -- --branch fix-local-operation` を実行し、確かめる
   - 更新の間は http://127.0.0.1:3100 が開けず、終わると開けること
   - 記録がそのまま残っていること
   - `backups/timelog-before-update.db` ができていること
