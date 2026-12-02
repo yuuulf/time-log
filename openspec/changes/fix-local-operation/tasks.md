@@ -40,4 +40,4 @@
   - `backups/timelog-before-update.db` ができていること
   - 確かめたあと、PR がマージされるまで普段使いはこのブランチの版で動くことを伝える
 - [x] 4.3 README.md の更新がほかに要らないかを確かめる
-- [ ] 4.4 一時的な worktree で change をアーカイブし、`openspec validate --all --strict` が通ることを確認する。そのあと PR を作成し、CI のチェックがすべて成功することを確認する
+- [x] 4.4 一時的な worktree で change をアーカイブし、`openspec validate --all --strict` が通ることを確認する。そのあと PR を作成し、CI のチェックがすべて成功することを確認する
