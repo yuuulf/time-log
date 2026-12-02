@@ -2,7 +2,7 @@
 
 ## 1. 日付の入力
 
-- [ ] 1.1 `lib/time.ts` に日付の下限を足し、`parseDateValue`・`parseMonthValue` で下限より前を null にする。`resolveRange` で下限より前の日付を `dateTooEarly` で案内する。`lib/messages.ts` に文言を足す（design「日付の下限は `lib/time.ts` に置く」）
+- [x] 1.1 `lib/time.ts` に日付の下限を足し、`parseDateValue`・`parseMonthValue` で下限より前を null にする。`resolveRange` で下限より前の日付を `dateTooEarly` で案内する。`lib/messages.ts` に文言を足す（design「日付の下限は `lib/time.ts` に置く」）
   - `time.test.ts`・`history.test.ts` でテストすること:
     - 下限の日・月は読めること
     - 下限より前（1999 年 12 月 31 日、`0999-01`）は読めないこと

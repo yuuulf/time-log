@@ -136,12 +136,22 @@ export type YearMonth = { year: number; month: number };
 const DATE_VALUE = /^(\d{4})-(\d{2})-(\d{2})$/;
 const MONTH_VALUE = /^(\d{4})-(\d{2})$/;
 
+/** 指定できるいちばん前の月。日付・月・週の指定はこれより前を受け付けない */
+export const MIN_MONTH: YearMonth = { year: 2000, month: 1 };
+/** 指定できるいちばん前の日の値 */
+export const MIN_DATE_VALUE = "2000-01-01";
+
+/** 形式は日付（「2026-10-01」）だが、指定できるいちばん前の日より前か */
+export function isBeforeMinDate(value: string): boolean {
+  return DATE_VALUE.test(value) && value < MIN_DATE_VALUE;
+}
+
 /**
  * `<input type="date">` の値（「2026-10-01」）を、その日の日本時間 0 時として解釈する。
- * 形式が正しくない、または存在しない日付なら null を返す。
+ * 形式が正しくない、存在しない日付、または指定できるいちばん前の日（2000年1月1日）より前なら null を返す。
  */
 export function parseDateValue(value: string): Date | null {
-  if (!DATE_VALUE.test(value)) return null;
+  if (!DATE_VALUE.test(value) || value < MIN_DATE_VALUE) return null;
   return parseDateTimeLocalValue(`${value}T00:00`);
 }
 
@@ -190,13 +200,17 @@ export function splitByJstDay(startedAt: Date, endedAt: Date): TimeSpan[] {
   return spans;
 }
 
-/** 月の値（「2026-10」）を解釈する。形式が正しくない、または 1〜12 月でなければ null を返す */
+/**
+ * 月の値（「2026-10」）を解釈する。形式が正しくない、1〜12 月でない、
+ * または指定できるいちばん前の月（2000年1月）より前なら null を返す
+ */
 export function parseMonthValue(value: string): YearMonth | null {
   const match = MONTH_VALUE.exec(value);
   if (!match) return null;
   const year = Number(match[1]);
   const month = Number(match[2]);
   if (month < 1 || month > 12) return null;
+  if (compareMonths({ year, month }, MIN_MONTH) < 0) return null;
   return { year, month };
 }
 

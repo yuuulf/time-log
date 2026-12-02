@@ -259,6 +259,8 @@ export const messages = {
     },
     errors: {
       dateRequired: "開始日と終了日を入力してください。",
+      /** 指定できるいちばん前の日（2000年1月1日）より前の日付 */
+      dateTooEarly: "2000年1月1日以降の日付を入力してください。",
       endBeforeStart: "終了日は開始日以降にしてください。",
       rangeTooLong: "期間は366日以内にしてください。",
     },

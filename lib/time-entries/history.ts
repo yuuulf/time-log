@@ -5,6 +5,7 @@ import {
   currentMonth,
   formatMonthHeading,
   formatRangeHeading,
+  isBeforeMinDate,
   monthRange,
   parseDateValue,
   parseMonthValue,
@@ -98,6 +99,9 @@ function resolveRange(from: string, to: string): HistoryView {
   const errors = messages.history.errors;
   const firstDay = parseDateValue(from);
   const lastDay = parseDateValue(to);
+  if (isBeforeMinDate(from) || isBeforeMinDate(to)) {
+    return { mode: "rangeError", error: errors.dateTooEarly, values };
+  }
   if (!firstDay || !lastDay) {
     return { mode: "rangeError", error: errors.dateRequired, values };
   }

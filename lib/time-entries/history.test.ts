@@ -66,6 +66,16 @@ describe("月の表示", () => {
       resolveHistoryQuery({ month: ["2026-10", "2026-09"] }, now),
     ).toMatchObject({ heading: "2026年10月" });
   });
+
+  test.each(["0999-01", "1999-12"])(
+    "下限（2000年1月）より前の月「%s」なら今月を表示する",
+    (month) => {
+      expect(resolveHistoryQuery({ month }, now)).toMatchObject({
+        month: "2026-11",
+        heading: "2026年11月",
+      });
+    },
+  );
 });
 
 describe("期間の表示", () => {
@@ -140,6 +150,15 @@ describe("期間の表示", () => {
       error: errors.dateRequired,
       values: { from: params.from ?? "", to: params.to ?? "" },
     });
+  });
+
+  test("下限（2000年1月1日）より前の日付なら、下限の案内を出して表示しない", () => {
+    expect(
+      resolveHistoryQuery({ from: "1999-12-31", to: "2000-01-31" }, now),
+    ).toMatchObject({ mode: "rangeError", error: errors.dateTooEarly });
+    expect(
+      resolveHistoryQuery({ from: "2000-01-01", to: "0999-01-01" }, now),
+    ).toMatchObject({ mode: "rangeError", error: errors.dateTooEarly });
   });
 });
 
@@ -216,6 +235,10 @@ describe("過去の記録ページの表示（週のカレンダー）", () => {
     expect(
       week({ week: "2026-11-16", from: "2026-10-01", to: "2026-10-15" }),
     ).toMatchObject({ mode: "range" });
+  });
+
+  test("下限より前の週なら今週を表示する", () => {
+    expect(week({ week: "1999-12-27" })).toMatchObject({ week: "2026-11-23" });
   });
 });
 
