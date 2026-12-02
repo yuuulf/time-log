@@ -34,4 +34,4 @@
   - `=` で始まるタスク名の記録を CSV に出し、表計算ソフトで開いて計算されないこと
   - 括弧を含むプロジェクト名で絞り込んだ CSV のファイル名
 - [x] 3.3 README.md の更新がほかに要らないかを確かめる
-- [ ] 3.4 一時的な worktree で change をアーカイブし、`openspec validate --all --strict` が通ることを確認する。そのあと PR を作成し、CI のチェックがすべて成功することを確認する
+- [x] 3.4 一時的な worktree で change をアーカイブし、`openspec validate --all --strict` が通ることを確認する。そのあと PR を作成し、CI のチェックがすべて成功することを確認する
