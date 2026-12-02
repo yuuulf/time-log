@@ -16,7 +16,7 @@ import {
   type TimeRange,
 } from "@/lib/time-entries/timeline";
 import type { EntryItemData } from "./EntryItem";
-import { TimelineEntryEditor } from "./TimelineEntryEditor";
+import { TimelineEntryEditor, type RequestClose } from "./TimelineEntryEditor";
 
 const t = messages.timeEntries;
 
@@ -120,14 +120,21 @@ export function TimelineBoard({
       ? days[editor.dayIndex]?.entries.find((e) => e.id === editor.entryId)
       : undefined;
 
-  /** 入力欄を開く。上端は minute の位置にし、入力欄が下にはみ出さないよう収める */
-  const openEditor = (
+  // 開いている入力欄の閉じる処理（入力欄が描くたびに入れる）
+  const requestCloseRef = useRef<RequestClose | null>(null);
+
+  /**
+   * 入力欄を開く。上端は minute の位置にし、入力欄が下にはみ出さないよう収める。
+   * 入力欄が開いていれば、外側を選んだときと同じく閉じてから開く。誤りで閉じられなければ開かない
+   */
+  const openEditor = async (
     target:
       { mode: "create"; range: TimeRange } | { mode: "edit"; entryId: number },
     dayIndex: number,
     minute: number,
   ) => {
     const active = document.activeElement;
+    if (editor && (await requestCloseRef.current?.(false)) === false) return;
     setEditor({
       ...target,
       dayIndex,
@@ -207,10 +214,10 @@ export function TimelineBoard({
               gutter={gutter}
               bordered={days.length > 1}
               onCreate={(range, minute) =>
-                openEditor({ mode: "create", range }, dayIndex, minute)
+                void openEditor({ mode: "create", range }, dayIndex, minute)
               }
               onEdit={(entryId, minute) =>
-                openEditor({ mode: "edit", entryId }, dayIndex, minute)
+                void openEditor({ mode: "edit", entryId }, dayIndex, minute)
               }
             />
           ))}
@@ -224,6 +231,7 @@ export function TimelineBoard({
               top={editor.top}
               left={editorLeft}
               onClose={closeEditor}
+              requestCloseRef={requestCloseRef}
             />
           )}
           {/* 保存のあとは新しくなった記録を渡す。記録が消えていたら（削除）出さない */}
@@ -237,6 +245,7 @@ export function TimelineBoard({
               top={editor.top}
               left={editorLeft}
               onClose={closeEditor}
+              requestCloseRef={requestCloseRef}
             />
           )}
         </div>

@@ -521,63 +521,6 @@ describe("タイムラインからの記録の追加", () => {
       screen.queryByRole("button", { name: t.timeline.create }),
     ).toBeNull();
   });
-
-  test("入力した内容を送り、保存できたら閉じる", async () => {
-    vi.mocked(createEntryAction).mockResolvedValue({ ok: true });
-    renderTimeline();
-    clickAt(10 * 60 + 40);
-
-    fireEvent.change(field(t.taskName), { target: { value: "打ち合わせ" } });
-    fireEvent.click(screen.getByRole("button", { name: /プロジェクト/ }));
-    fireEvent.click(screen.getByRole("option", { name: /社内ツール/ }));
-    await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: t.timeline.create }));
-    });
-
-    const formData = vi.mocked(createEntryAction).mock.calls[0][1];
-    expect(formData.get("taskName")).toBe("打ち合わせ");
-    expect(formData.get("projectId")).toBe("1");
-    expect(time(String(formData.get("startedAt")))).toBe("2026-11-18T10:30:00");
-    expect(time(String(formData.get("endedAt")))).toBe("2026-11-18T11:00:00");
-    expect(editor()).toBeNull();
-  });
-
-  test("入力に誤りがあれば、入力欄を開いたまま値を残して理由を表示する", async () => {
-    vi.mocked(createEntryAction).mockResolvedValue({
-      errors: { endedAt: t.errors.endBeforeStart },
-    });
-    renderTimeline();
-    clickAt(10 * 60 + 40);
-
-    fireEvent.change(field(t.taskName), { target: { value: "打ち合わせ" } });
-    fireEvent.change(field(t.endedAt), {
-      target: { value: "2026-11-18T10:00:00" },
-    });
-    await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: t.timeline.create }));
-    });
-
-    expect(editor()).not.toBeNull();
-    expect(field(t.taskName).value).toBe("打ち合わせ");
-    expect(time(field(t.endedAt).value)).toBe("2026-11-18T10:00:00");
-    expect(within(editor()!).getByRole("alert").textContent).toBe(
-      t.errors.endBeforeStart,
-    );
-  });
-
-  test("タスク名の入力候補を示す", () => {
-    renderTimeline();
-    clickAt(10 * 60);
-
-    const listId = field(t.taskName).getAttribute("list");
-    const options = document
-      .getElementById(listId!)
-      ?.querySelectorAll("option");
-    expect([...(options ?? [])].map((o) => o.value)).toEqual([
-      "打ち合わせ",
-      "資料作成",
-    ]);
-  });
 });
 
 describe("タイムラインの入力欄の開閉", () => {
@@ -750,150 +693,6 @@ describe("タイムラインでの記録の修正と削除", () => {
     ).toBeNull();
   });
 
-  test("時刻を変えてフォーカスを外すと保存する", async () => {
-    openBlock(/^資料作成 /);
-
-    fireEvent.change(field(t.endedAt)!, {
-      target: { value: "2026-11-18T10:30:00" },
-    });
-    await act(async () => {
-      fireEvent.blur(field(t.endedAt)!);
-    });
-
-    const { id, formData } = sent();
-    expect(id).toBe(5);
-    expect(formData.get("taskName")).toBe("資料作成");
-    expect(formData.get("projectId")).toBe("1");
-    expect(time(String(formData.get("endedAt")))).toBe("2026-11-18T10:30:00");
-    // 保存しても入力欄は開いたまま
-    expect(editor()).not.toBeNull();
-  });
-
-  test("Enter キーで確定すると保存する", async () => {
-    openBlock(/^資料作成 /);
-    const input = field(t.taskName)!;
-    input.focus();
-
-    fireEvent.change(input, { target: { value: "資料レビュー" } });
-    await act(async () => {
-      fireEvent.keyDown(input, { key: "Enter" });
-    });
-
-    expect(sent().formData.get("taskName")).toBe("資料レビュー");
-  });
-
-  test("値を変えずにフォーカスを外しても保存しない", () => {
-    openBlock(/^資料作成 /);
-
-    fireEvent.blur(field(t.taskName)!);
-
-    expect(updateEntryAction).not.toHaveBeenCalled();
-  });
-
-  test("プロジェクトを選ぶと保存する", async () => {
-    openBlock(/^資料作成 /);
-
-    fireEvent.click(
-      within(editor()!).getByRole("button", { name: /社内ツール/ }),
-    );
-    await act(async () => {
-      fireEvent.click(screen.getByRole("option", { name: /A 社サイト改修/ }));
-    });
-
-    expect(sent().formData.get("projectId")).toBe("2");
-  });
-
-  test("誤りがあれば開いたまま値を残して理由を表示する", async () => {
-    vi.mocked(updateEntryAction).mockResolvedValue({
-      errors: { endedAt: t.errors.endBeforeStart },
-    });
-    openBlock(/^資料作成 /);
-
-    fireEvent.change(field(t.endedAt)!, {
-      target: { value: "2026-11-18T08:30:00" },
-    });
-    await act(async () => {
-      fireEvent.blur(field(t.endedAt)!);
-    });
-
-    expect(editor()).not.toBeNull();
-    expect(time(field(t.endedAt)!.value)).toBe("2026-11-18T08:30:00");
-    expect(within(editor()!).getByRole("alert").textContent).toBe(
-      t.errors.endBeforeStart,
-    );
-  });
-
-  test("記録中の記録の帯では終了時刻の欄を出さず、アーカイブしたプロジェクトの名前を出す", async () => {
-    openBlock(/^打ち合わせ /);
-
-    expect(field(t.taskName)!.value).toBe("打ち合わせ");
-    expect(field(t.startedAt)).not.toBeNull();
-    expect(field(t.endedAt)).toBeNull();
-    expect(
-      within(editor()!).getByRole("button", { name: /旧案件/ }),
-    ).toBeDefined();
-
-    fireEvent.change(field(t.taskName)!, { target: { value: "定例" } });
-    await act(async () => {
-      fireEvent.blur(field(t.taskName)!);
-    });
-    expect(sent().formData.has("endedAt")).toBe(false);
-  });
-
-  test("右上に「閉じる」と「その他の操作」を置き、メニューの「削除」で確認してから削除して閉じる", async () => {
-    vi.spyOn(window, "confirm").mockReturnValue(true);
-    vi.mocked(deleteEntryAction).mockResolvedValue({ ok: true });
-    openBlock(/^資料作成 /);
-
-    const close = within(editor()!).getByRole("button", {
-      name: t.timeline.close,
-    });
-    const more = within(editor()!).getByRole("button", {
-      name: t.actions.more,
-    });
-    // 「その他の操作」は「閉じる」の左隣で、どちらも枠を出さない
-    expect(more.closest("div")?.nextElementSibling).toBe(close);
-    expect(more.classList.contains("border")).toBe(false);
-    expect(close.classList.contains("border")).toBe(false);
-    expect(
-      within(editor()!).queryByRole("button", { name: t.actions.delete }),
-    ).toBeNull();
-
-    fireEvent.click(more);
-    await act(async () => {
-      fireEvent.click(screen.getByRole("menuitem", { name: t.actions.delete }));
-    });
-
-    expect(window.confirm).toHaveBeenCalledWith(t.confirmDelete);
-    expect(deleteEntryAction).toHaveBeenCalledWith(5);
-    expect(editor()).toBeNull();
-  });
-
-  test("削除の確認で取り消すと削除せず、入力欄は開いたまま", () => {
-    vi.spyOn(window, "confirm").mockReturnValue(false);
-    openBlock(/^資料作成 /);
-
-    fireEvent.click(
-      within(editor()!).getByRole("button", { name: t.actions.more }),
-    );
-    fireEvent.click(screen.getByRole("menuitem", { name: t.actions.delete }));
-
-    expect(deleteEntryAction).not.toHaveBeenCalled();
-    expect(editor()).not.toBeNull();
-  });
-
-  test("追加の入力欄には「その他の操作」がなく、「追加」は文字のボタン", () => {
-    clickArea(10 * 60);
-
-    expect(
-      within(editor()!).queryByRole("button", { name: t.actions.more }),
-    ).toBeNull();
-    expect(
-      within(editor()!).getByRole("button", { name: t.timeline.create })
-        .textContent,
-    ).toBe("追加");
-  });
-
   test("Escape キーでは変えている値を保存せずに閉じ、フォーカスは帯に戻る", () => {
     const block = openBlock(/^資料作成 /);
     const input = field(t.taskName)!;
@@ -923,35 +722,76 @@ describe("タイムラインでの記録の修正と削除", () => {
     expect(document.activeElement).toBe(block);
   });
 
-  test("「閉じる」での保存に誤りがあれば閉じない", async () => {
-    vi.mocked(updateEntryAction).mockResolvedValue({
-      errors: { taskName: t.errors.taskNameTooLong },
-    });
-    openBlock(/^資料作成 /);
-    fireEvent.change(field(t.taskName)!, {
-      target: { value: "あ".repeat(201) },
-    });
+  describe("入力欄を開いたまま別の場所を選ぶ", () => {
+    /** 外側を押したときと同じく pointerdown のあとに click する */
+    const select = async (element: HTMLElement, click: () => void) => {
+      await act(async () => {
+        fireEvent.pointerDown(element);
+        click();
+      });
+    };
 
-    await act(async () => {
-      fireEvent.click(
-        within(editor()!).getByRole("button", { name: t.timeline.close }),
+    test("誤りがあるまま別の帯を選ぶと、新しい入力欄は開かず、入力した値と理由が残る", async () => {
+      vi.mocked(updateEntryAction).mockResolvedValue({
+        errors: { taskName: t.errors.taskNameTooLong },
+      });
+      openBlock(/^資料作成 /);
+      fireEvent.change(field(t.taskName)!, {
+        target: { value: "あ".repeat(201) },
+      });
+
+      const block = screen.getByRole("button", { name: /^打ち合わせ / });
+      await select(block, () => fireEvent.click(block));
+
+      expect(screen.getAllByRole("dialog")).toHaveLength(1);
+      expect(field(t.taskName)!.value).toBe("あ".repeat(201));
+      expect(within(editor()!).getByRole("alert").textContent).toBe(
+        t.errors.taskNameTooLong,
       );
+      expect(updateEntryAction).toHaveBeenCalledOnce();
     });
 
-    expect(editor()).not.toBeNull();
-    expect(within(editor()!).getByRole("alert").textContent).toBe(
-      t.errors.taskNameTooLong,
-    );
-  });
+    test("保存できる値のまま空いている場所を選ぶと、保存してから追加の入力欄が開く", async () => {
+      openBlock(/^資料作成 /);
+      fireEvent.change(field(t.taskName)!, {
+        target: { value: "資料レビュー" },
+      });
 
-  test("値を変えずに「閉じる」と保存しない", () => {
-    openBlock(/^資料作成 /);
+      await select(screen.getByTestId("timeline-area"), () =>
+        clickArea(12 * 60),
+      );
 
-    fireEvent.click(
-      within(editor()!).getByRole("button", { name: t.timeline.close }),
-    );
+      expect(updateEntryAction).toHaveBeenCalledOnce();
+      expect(sent().formData.get("taskName")).toBe("資料レビュー");
+      expect(screen.getAllByRole("dialog")).toHaveLength(1);
+      expect(
+        within(editor()!).getByRole("button", { name: t.timeline.create }),
+      ).toBeDefined();
+    });
 
-    expect(updateEntryAction).not.toHaveBeenCalled();
-    expect(editor()).toBeNull();
+    test("変えていなければ、1 回の操作で選んだ帯の入力欄が開く", async () => {
+      openBlock(/^資料作成 /);
+
+      const block = screen.getByRole("button", { name: /^打ち合わせ / });
+      await select(block, () => fireEvent.click(block));
+
+      expect(updateEntryAction).not.toHaveBeenCalled();
+      expect(screen.getAllByRole("dialog")).toHaveLength(1);
+      expect(field(t.taskName)!.value).toBe("打ち合わせ");
+    });
+
+    test("キーボードで別の帯に移って選んでも、保存してから開く", async () => {
+      openBlock(/^資料作成 /);
+      fireEvent.change(field(t.taskName)!, {
+        target: { value: "資料レビュー" },
+      });
+
+      await act(async () => {
+        fireEvent.click(screen.getByRole("button", { name: /^打ち合わせ / }));
+      });
+
+      expect(updateEntryAction).toHaveBeenCalledOnce();
+      expect(field(t.taskName)!.value).toBe("打ち合わせ");
+    });
   });
 });

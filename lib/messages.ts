@@ -24,6 +24,10 @@ export const messages = {
     projectButton: (name: string) => `プロジェクト：${name}`,
     /** 一覧の時刻のボタンの読み上げ名（例: 「開始時刻 14:58:46」） */
     timeButton: (label: string, time: string) => `${label} ${time}`,
+    /** 一覧の時刻のボタンで、時刻が読めないときの表示 */
+    noTime: "--:--",
+    /** 一覧の開始時刻と終了時刻の間の記号（読み上げない） */
+    timeSeparator: "–",
     startedAt: "開始時刻",
     endedAt: "終了時刻",
     duration: "作業時間",
@@ -72,6 +76,8 @@ export const messages = {
       timeInvalid: "日時の形式が正しくありません。",
       timeInFuture: "未来の時刻は入力できません。",
       endBeforeStart: "終了時刻は開始時刻より後にしてください。",
+      /** 開始時刻だけを変えて、終了時刻より後にしたとき */
+      startAfterEnd: "開始時刻は終了時刻より前にしてください。",
       endWhileRunning: "記録中の記録は終了ボタンで終了してください。",
       notFound: "記録が見つかりません。ページを読み込み直してください。",
     },

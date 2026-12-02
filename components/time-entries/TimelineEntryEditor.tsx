@@ -21,7 +21,6 @@ import { fieldFocusClassName } from "@/components/ui/fieldStyles";
 import {
   createEntryAction,
   deleteEntryAction,
-  updateEntryAction,
   type ActionState,
 } from "@/lib/time-entries/actions";
 import { isComposing } from "@/lib/keyboard";
@@ -29,15 +28,16 @@ import { messages } from "@/lib/messages";
 import { toDateTimeLocalValue } from "@/lib/time";
 import type { TimeRange } from "@/lib/time-entries/timeline";
 import type { EntryItemData } from "./EntryItem";
-import {
-  FIELDS,
-  sameValue,
-  toValues,
-  type Field,
-  type Values,
-} from "./entryValues";
+import { useEntryValues } from "./useEntryValues";
 
 const t = messages.timeEntries;
+
+/**
+ * 入力欄の閉じる処理。閉じたら true、誤りで閉じなかったら false（追加の入力欄はその場で閉じて何も返さない）
+ */
+export type RequestClose = (
+  returnFocus: boolean,
+) => void | boolean | Promise<boolean>;
 
 type Errors = NonNullable<ActionState["errors"]>;
 
@@ -52,6 +52,8 @@ type Common = {
   left?: string;
   /** 入力欄を閉じるときに呼ぶ。returnFocus が true なら開く前の場所にフォーカスを戻す */
   onClose: (returnFocus: boolean) => void;
+  /** 入力欄の閉じる処理を入れる場所。タイムラインが別の入力欄を開く前に呼ぶ */
+  requestCloseRef?: { current: RequestClose | null };
 };
 
 type Props = Common &
@@ -82,6 +84,7 @@ function EditorPanel({
   top,
   left,
   requestClose,
+  requestCloseRef: outerRequestCloseRef,
   onEscape,
   menu,
   taskNameRef,
@@ -89,7 +92,8 @@ function EditorPanel({
 }: {
   top: number;
   left?: string;
-  requestClose: (returnFocus: boolean) => void;
+  requestClose: RequestClose;
+  requestCloseRef?: { current: RequestClose | null };
   onEscape: () => void;
   menu?: ReactNode;
   taskNameRef: RefObject<HTMLInputElement | null>;
@@ -100,7 +104,14 @@ function EditorPanel({
   const requestCloseRef = useRef(requestClose);
   useEffect(() => {
     requestCloseRef.current = requestClose;
+    if (outerRequestCloseRef) outerRequestCloseRef.current = requestClose;
   });
+  useEffect(() => {
+    if (!outerRequestCloseRef) return;
+    return () => {
+      outerRequestCloseRef.current = null;
+    };
+  }, [outerRequestCloseRef]);
 
   // 開いたらタスク名にフォーカスし、入力欄が見える位置までスクロールする
   useEffect(() => {
@@ -111,7 +122,7 @@ function EditorPanel({
   useEffect(() => {
     const onPointerDown = (event: Event) => {
       if (!rootRef.current?.contains(event.target as Node)) {
-        requestCloseRef.current(false);
+        void requestCloseRef.current(false);
       }
     };
     document.addEventListener("pointerdown", onPointerDown);
@@ -142,7 +153,7 @@ function EditorPanel({
           variant="ghost"
           // 押したときに入力欄のフォーカスを外さない（blur の保存と閉じるときの保存を二重にしない）
           onMouseDown={(event) => event.preventDefault()}
-          onClick={() => requestClose(true)}
+          onClick={() => void requestClose(true)}
         />
       </div>
       {children}
@@ -191,6 +202,7 @@ function CreateEditor({
   top,
   left,
   onClose,
+  requestCloseRef,
 }: Common & { range: TimeRange }) {
   const id = useId();
   const taskNameRef = useRef<HTMLInputElement>(null);
@@ -213,6 +225,7 @@ function CreateEditor({
       top={top}
       left={left}
       requestClose={onClose}
+      requestCloseRef={requestCloseRef}
       onEscape={() => onClose(true)}
       taskNameRef={taskNameRef}
     >
@@ -319,6 +332,7 @@ function Suggestions({
 
 /**
  * 修正の入力欄。保存のボタンは置かず、一覧の行と同じく、値を変えてフォーカスが外れたとき・Enter・プロジェクトの選択で保存する。
+ * Enter はフォーカスを入力欄に残したまま確定する。
  * Escape は変えている値を保存せずに閉じ、「閉じる」・外側では保存していない値を保存してから閉じる（誤りなら閉じない）
  */
 function EditEditor({
@@ -328,78 +342,77 @@ function EditEditor({
   top,
   left,
   onClose,
+  requestCloseRef,
 }: Common & { entry: EntryItemData }) {
   const id = useId();
   const taskNameRef = useRef<HTMLInputElement>(null);
-  const isRunning = entry.endedAt === null;
-  const fields = FIELDS.filter((f) => !(isRunning && f === "endedAt"));
-  const saved = toValues(entry);
-
-  // 誤りのときに入力した値を残すため、値は state で持つ
-  const [values, setValues] = useState<Values>(saved);
+  // 入力値と誤り、保存（保存された値への合わせ方と、送り直さない判断を含む。一覧の行と共通）
+  const {
+    fields,
+    values,
+    setValues,
+    errors,
+    setErrors,
+    save,
+    commit,
+    hasUnsaved,
+    pending,
+  } = useEntryValues(entry);
   const [projectId, setProjectId] = useState(entry.project?.id ?? null);
   const project =
     projects.find((p) => p.id === projectId) ??
     (entry.project?.id === projectId ? entry.project : null);
-  const [errors, setErrors] = useState<Errors>({});
-  const [, startSaving] = useTransition();
   const [deleting, startDeleting] = useTransition();
   // 閉じるときなど、続く blur で保存しないときに立てる
   const skipBlurSave = useRef(false);
 
-  /** 今の入力値をすべて送って保存する（サーバーはまとめて入力チェックする）。保存できたら true */
-  const save = (next: Values, nextProjectId: number | null = projectId) => {
-    const formData = new FormData();
-    formData.set("taskName", next.taskName);
-    formData.set(
-      "projectId",
-      nextProjectId === null ? "" : String(nextProjectId),
-    );
-    formData.set("startedAt", next.startedAt);
-    if (!isRunning) formData.set("endedAt", next.endedAt);
-    return new Promise<boolean>((resolve) => {
-      startSaving(async () => {
-        const result = await updateEntryAction(entry.id, {}, formData);
-        setErrors(result.ok ? {} : (result.errors ?? {}));
-        resolve(result.ok === true);
-      });
-    });
-  };
-
-  const isDirty = () => fields.some((f) => !sameValue(f, values[f], saved[f]));
-
-  /** 「閉じる」・外側を押したとき。保存していない値があれば保存してから閉じ、誤りなら開いたままにする */
-  const requestClose = async (returnFocus: boolean) => {
+  /**
+   * 閉じる。保存中ならその結果を待ち、送っていない値があれば保存してから閉じる。誤りなら開いたままにする。
+   * 保存を待たないときは、await を挟まずにその場で閉じる（続く click の時点で閉じているように）
+   */
+  const close = async (returnFocus: boolean) => {
     skipBlurSave.current = true;
-    if (isDirty() && !(await save(values))) {
+    const inFlight = pending();
+    if (inFlight && !(await inFlight)) {
       skipBlurSave.current = false;
-      return;
+      return false;
+    }
+    if (hasUnsaved() && !(await save(values, projectId))) {
+      skipBlurSave.current = false;
+      return false;
     }
     onClose(returnFocus);
+    return true;
   };
 
-  const handleBlur = (field: Field) => {
+  // 閉じる処理の途中の結果。外側の pointerdown と、続く click（別の入力欄を開く）で 2 回呼ばれても保存を 1 回にする
+  const closingRef = useRef<Promise<boolean> | null>(null);
+  /** 「閉じる」・外側を押したとき・タイムラインが別の入力欄を開くとき。閉じる処理の途中なら同じ結果を返す */
+  const requestClose = (returnFocus: boolean) => {
+    if (closingRef.current) return closingRef.current;
+    const closing = close(returnFocus);
+    closingRef.current = closing;
+    void closing.then(() => {
+      if (closingRef.current === closing) closingRef.current = null;
+    });
+    return closing;
+  };
+
+  const handleBlur = () => {
     if (skipBlurSave.current) {
       skipBlurSave.current = false;
       return;
     }
-    if (sameValue(field, values[field], saved[field])) {
-      if (errors[field]) {
-        const next = { ...errors };
-        delete next[field];
-        setErrors(next);
-      }
-    } else {
-      void save(values);
-    }
+    commit(projectId);
   };
 
   const handleKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     // 変換の確定の Enter は入力の操作として扱わない
     if (isComposing(event)) return;
+    // フォーカスを入力欄に残したまま確定する（続けて Escape で閉じられるように）
     if (event.key === "Enter") {
       event.preventDefault();
-      event.currentTarget.blur();
+      commit(projectId);
     }
   };
 
@@ -419,6 +432,7 @@ function EditEditor({
       top={top}
       left={left}
       requestClose={requestClose}
+      requestCloseRef={requestCloseRef}
       onEscape={() => {
         skipBlurSave.current = true;
         onClose(true);
@@ -457,7 +471,7 @@ function EditEditor({
             list={`${id}-suggestions`}
             autoComplete="off"
             onChange={(e) => setValues({ ...values, taskName: e.target.value })}
-            onBlur={() => handleBlur("taskName")}
+            onBlur={handleBlur}
             onKeyDown={handleKeyDown}
             aria-invalid={errors.taskName ? true : undefined}
             aria-describedby={errors.taskName ? errorId("taskName") : undefined}
@@ -502,7 +516,7 @@ function EditEditor({
                 onChange={(e) =>
                   setValues({ ...values, [field]: e.target.value })
                 }
-                onBlur={() => handleBlur(field)}
+                onBlur={handleBlur}
                 onKeyDown={handleKeyDown}
                 aria-invalid={errors[field] ? true : undefined}
                 aria-describedby={errors[field] ? errorId(field) : undefined}
