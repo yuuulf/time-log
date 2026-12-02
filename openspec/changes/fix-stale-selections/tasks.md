@@ -43,11 +43,11 @@
 
 ## 3. 確認
 
-- [ ] 3.1 `npm run format` / `npm run lint` / `npm run typecheck` / `npm test` / `npm run build` がすべて成功することを確かめる。フォーマットで差分が出たら、機能変更とは別のコミットにする
+- [x] 3.1 `npm run format` / `npm run lint` / `npm run typecheck` / `npm test` / `npm run build` がすべて成功することを確かめる。フォーマットで差分が出たら、機能変更とは別のコミットにする
 - [ ] 3.2 普段使いの DB のコピーで `npm run build` したアプリを、普段使いのアプリと重ならないポートで開き、spec のシナリオを確認する
   - 記録の開始で選んだプロジェクトのアーカイブ
   - アーカイブしたプロジェクトの記録の再開
   - 登録画面を開き直したときの入力
   - 詳細画面の色・クライアント
-- [ ] 3.3 README.md の更新が要るかを確かめる
+- [x] 3.3 README.md の更新が要るかを確かめる
 - [ ] 3.4 一時的な worktree で change をアーカイブし、`openspec validate --all --strict` が通ることを確認する。そのあと PR を作成し、CI のチェックがすべて成功することを確認する
