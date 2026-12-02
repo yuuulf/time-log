@@ -1,3 +1,4 @@
+import { Activity } from "react";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { messages } from "@/lib/messages";
@@ -102,6 +103,29 @@ describe("登録", () => {
       expect(router.push).not.toHaveBeenCalled();
     },
   );
+
+  test("入力したまま画面を離れて開き直すと、入力と誤りを消す", async () => {
+    vi.mocked(createClientAction).mockResolvedValue({
+      errors: { name: t.errors.nameRequired },
+    });
+    const page = (mode: "visible" | "hidden") => (
+      <Activity mode={mode}>
+        <ClientForm />
+      </Activity>
+    );
+    const { rerender } = render(page("visible"));
+    fireEvent.change(input(t.note), { target: { value: "月末締め" } });
+    submit();
+    expect(await screen.findByText(t.errors.nameRequired)).toBeDefined();
+
+    // 一覧に戻ると Activity が登録画面を隠し、「新規作成」で表示し直す
+    rerender(page("hidden"));
+    rerender(page("visible"));
+
+    expect(input(t.name).value).toBe("");
+    expect(input(t.note).value).toBe("");
+    expect(screen.queryByText(t.errors.nameRequired)).toBeNull();
+  });
 
   test("備考が長すぎれば理由を表示し、入力した値を残す", async () => {
     vi.mocked(createClientAction).mockResolvedValue({

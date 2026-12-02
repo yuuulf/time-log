@@ -67,7 +67,7 @@
 ### 登録画面を離れたら初期化する
 
 - `ProjectForm`・`ClientForm` は、外側の部品と内側の部品（今のフォームの中身）に分ける。
-- 外側の部品は `key` の数を state に持ち、`useLayoutEffect` の cleanup で 1 増やす。Activity が画面を隠すときに cleanup が走るので、次に表示したときは内側の部品が作り直され、入力値も `useActionState` の誤りも初期化される。
+- 外側の部品は `key` の数を state に持ち、`useLayoutEffect` の cleanup で 1 増やす。この処理は `components/ui/useResetOnHide.ts` の hook にまとめ、両方の画面で使う。Activity が画面を隠すときに cleanup が走るので、次に表示したときは内側の部品が作り直され、入力値も `useActionState` の誤りも初期化される。
 - 代案:
   - `useRouter().bfcacheId` を key にする。docs で移行用とされているため採らない。
   - `useActionState` に RESET を足す。入力値と誤りの両方を戻す処理が要り、作り直すほうが単純なため採らない。
