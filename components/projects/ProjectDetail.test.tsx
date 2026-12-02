@@ -383,3 +383,12 @@ test("見出しはほかのページと同じ 20px の太字", () => {
     screen.getByRole("heading", { level: 1, name: "社内ツール" }).className,
   ).toContain("text-xl");
 });
+
+test("見出しの下はほかのページと同じ 16px（戻るリンクと見出しのまとまりに mb-4）", () => {
+  render(<ProjectDetail project={project} clients={clients} />);
+
+  expect(
+    screen.getByRole("heading", { level: 1, name: "社内ツール" }).parentElement
+      ?.className,
+  ).toContain("mb-4");
+});
