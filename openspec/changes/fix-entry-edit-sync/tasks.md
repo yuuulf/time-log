@@ -20,7 +20,7 @@
     - 開始時刻の誤りを、開始時刻を戻すと消すこと
     - 誤りのある欄を戻しても、ほかに変えた欄が残っていれば送り直すこと
   - コミット: 一覧の行で保存された値を表示し、送り直さない
-- [ ] 2.2 `TimelineEntryEditor` の修正の入力欄を `useEntryValues` に置き換え、Enter をフォーカスを残す確定に変える。テストを `TimelineEntryEditor.test.tsx` に置く（design「修正の入力欄の Enter はフォーカスを残して確定する」）
+- [x] 2.2 `TimelineEntryEditor` の修正の入力欄を `useEntryValues` に置き換え、Enter をフォーカスを残す確定に変える。テストを `TimelineEntryEditor.test.tsx` に置く（design「修正の入力欄の Enter はフォーカスを残して確定する」）
   - `TimelineEntryEditor.test.tsx` でテストすること:
     - 保存された値に合わせること
     - 閉じるときに、保存済み・送った値を送り直さないこと

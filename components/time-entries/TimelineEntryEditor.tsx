@@ -21,7 +21,6 @@ import { fieldFocusClassName } from "@/components/ui/fieldStyles";
 import {
   createEntryAction,
   deleteEntryAction,
-  updateEntryAction,
   type ActionState,
 } from "@/lib/time-entries/actions";
 import { isComposing } from "@/lib/keyboard";
@@ -29,13 +28,7 @@ import { messages } from "@/lib/messages";
 import { toDateTimeLocalValue } from "@/lib/time";
 import type { TimeRange } from "@/lib/time-entries/timeline";
 import type { EntryItemData } from "./EntryItem";
-import {
-  FIELDS,
-  sameValue,
-  toValues,
-  type Field,
-  type Values,
-} from "./entryValues";
+import { useEntryValues } from "./useEntryValues";
 
 const t = messages.timeEntries;
 
@@ -319,6 +312,7 @@ function Suggestions({
 
 /**
  * 修正の入力欄。保存のボタンは置かず、一覧の行と同じく、値を変えてフォーカスが外れたとき・Enter・プロジェクトの選択で保存する。
+ * Enter はフォーカスを入力欄に残したまま確定する。
  * Escape は変えている値を保存せずに閉じ、「閉じる」・外側では保存していない値を保存してから閉じる（誤りなら閉じない）
  */
 function EditEditor({
@@ -331,75 +325,59 @@ function EditEditor({
 }: Common & { entry: EntryItemData }) {
   const id = useId();
   const taskNameRef = useRef<HTMLInputElement>(null);
-  const isRunning = entry.endedAt === null;
-  const fields = FIELDS.filter((f) => !(isRunning && f === "endedAt"));
-  const saved = toValues(entry);
-
-  // 誤りのときに入力した値を残すため、値は state で持つ
-  const [values, setValues] = useState<Values>(saved);
+  // 入力値と誤り、保存（保存された値への合わせ方と、送り直さない判断を含む。一覧の行と共通）
+  const {
+    fields,
+    values,
+    setValues,
+    errors,
+    setErrors,
+    save,
+    commit,
+    hasUnsaved,
+    pending,
+  } = useEntryValues(entry);
   const [projectId, setProjectId] = useState(entry.project?.id ?? null);
   const project =
     projects.find((p) => p.id === projectId) ??
     (entry.project?.id === projectId ? entry.project : null);
-  const [errors, setErrors] = useState<Errors>({});
-  const [, startSaving] = useTransition();
   const [deleting, startDeleting] = useTransition();
   // 閉じるときなど、続く blur で保存しないときに立てる
   const skipBlurSave = useRef(false);
 
-  /** 今の入力値をすべて送って保存する（サーバーはまとめて入力チェックする）。保存できたら true */
-  const save = (next: Values, nextProjectId: number | null = projectId) => {
-    const formData = new FormData();
-    formData.set("taskName", next.taskName);
-    formData.set(
-      "projectId",
-      nextProjectId === null ? "" : String(nextProjectId),
-    );
-    formData.set("startedAt", next.startedAt);
-    if (!isRunning) formData.set("endedAt", next.endedAt);
-    return new Promise<boolean>((resolve) => {
-      startSaving(async () => {
-        const result = await updateEntryAction(entry.id, {}, formData);
-        setErrors(result.ok ? {} : (result.errors ?? {}));
-        resolve(result.ok === true);
-      });
-    });
-  };
-
-  const isDirty = () => fields.some((f) => !sameValue(f, values[f], saved[f]));
-
-  /** 「閉じる」・外側を押したとき。保存していない値があれば保存してから閉じ、誤りなら開いたままにする */
+  /**
+   * 「閉じる」・外側を押したとき。保存中ならその結果を待ち、送っていない値があれば保存してから閉じる。
+   * 誤りなら開いたままにする
+   */
   const requestClose = async (returnFocus: boolean) => {
     skipBlurSave.current = true;
-    if (isDirty() && !(await save(values))) {
+    const inFlight = pending();
+    if (inFlight && !(await inFlight)) {
+      skipBlurSave.current = false;
+      return;
+    }
+    if (hasUnsaved() && !(await save(values, projectId))) {
       skipBlurSave.current = false;
       return;
     }
     onClose(returnFocus);
   };
 
-  const handleBlur = (field: Field) => {
+  const handleBlur = () => {
     if (skipBlurSave.current) {
       skipBlurSave.current = false;
       return;
     }
-    if (sameValue(field, values[field], saved[field])) {
-      if (errors[field]) {
-        const next = { ...errors };
-        delete next[field];
-        setErrors(next);
-      }
-    } else {
-      void save(values);
-    }
+    commit(projectId);
   };
 
   const handleKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     // 変換の確定の Enter は入力の操作として扱わない
     if (isComposing(event)) return;
+    // フォーカスを入力欄に残したまま確定する（続けて Escape で閉じられるように）
     if (event.key === "Enter") {
       event.preventDefault();
-      event.currentTarget.blur();
+      commit(projectId);
     }
   };
 
@@ -457,7 +435,7 @@ function EditEditor({
             list={`${id}-suggestions`}
             autoComplete="off"
             onChange={(e) => setValues({ ...values, taskName: e.target.value })}
-            onBlur={() => handleBlur("taskName")}
+            onBlur={handleBlur}
             onKeyDown={handleKeyDown}
             aria-invalid={errors.taskName ? true : undefined}
             aria-describedby={errors.taskName ? errorId("taskName") : undefined}
@@ -502,7 +480,7 @@ function EditEditor({
                 onChange={(e) =>
                   setValues({ ...values, [field]: e.target.value })
                 }
-                onBlur={() => handleBlur(field)}
+                onBlur={handleBlur}
                 onKeyDown={handleKeyDown}
                 aria-invalid={errors[field] ? true : undefined}
                 aria-describedby={errors[field] ? errorId(field) : undefined}
