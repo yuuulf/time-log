@@ -7,14 +7,9 @@ import { ProjectsContent } from "./ProjectsContent";
 export async function ProjectsView() {
   // better-sqlite3 は同期 API のため、プリレンダーではなくリクエスト時に読むよう明示する
   await connection();
+  // 一覧で使う項目だけを渡す（説明は一覧に出さない）
   const projects = listProjects(getDb(), { archived: false }).map(
-    ({ id, name, color, client, description }) => ({
-      id,
-      name,
-      color,
-      client,
-      description,
-    }),
+    ({ id, name, color, client }) => ({ id, name, color, client }),
   );
   return <ProjectsContent projects={projects} />;
 }
