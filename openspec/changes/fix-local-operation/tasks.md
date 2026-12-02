@@ -33,11 +33,11 @@
 
 ## 4. 確認
 
-- [ ] 4.1 `npm run format` / `npm run lint` / `npm run typecheck` / `npm test` / `npm run build` がすべて成功することを確かめる。フォーマットで差分が出たら、機能変更とは別のコミットにする
+- [x] 4.1 `npm run format` / `npm run lint` / `npm run typecheck` / `npm test` / `npm run build` がすべて成功することを確かめる。フォーマットで差分が出たら、機能変更とは別のコミットにする
 - [ ] 4.2 ユーザーの了承を得てから、普段使いの環境で `npm run local:update -- --branch fix-local-operation` を実行し、確かめる
   - 更新の間は http://127.0.0.1:3100 が開けず、終わると開けること
   - 記録がそのまま残っていること
   - `backups/timelog-before-update.db` ができていること
   - 確かめたあと、PR がマージされるまで普段使いはこのブランチの版で動くことを伝える
-- [ ] 4.3 README.md の更新がほかに要らないかを確かめる
+- [x] 4.3 README.md の更新がほかに要らないかを確かめる
 - [ ] 4.4 一時的な worktree で change をアーカイブし、`openspec validate --all --strict` が通ることを確認する。そのあと PR を作成し、CI のチェックがすべて成功することを確認する
