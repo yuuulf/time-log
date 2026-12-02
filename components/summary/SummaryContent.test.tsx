@@ -183,6 +183,15 @@ test("週ごととプロジェクトごとの欄の見出しは「週ごとの�
   ).toBeDefined();
 });
 
+test("週ごととプロジェクトごとの表に、欄の見出しを表の名前として付ける", () => {
+  renderSummary({}, [entry("2026-11-04T09:00", 60)]);
+
+  const tables = screen.getAllByRole("table");
+  expect(tables).toHaveLength(2);
+  expect(screen.getByRole("table", { name: t.weekly })).toBe(tables[0]);
+  expect(screen.getByRole("table", { name: t.byProject })).toBe(tables[1]);
+});
+
 test("入力に誤りがあれば、集計を表示せず理由を表示する", () => {
   renderSummary({ from: "2026-10-15", to: "2026-10-01" });
 

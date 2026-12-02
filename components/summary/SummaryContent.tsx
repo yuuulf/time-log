@@ -81,7 +81,10 @@ function WeeklyTable({ weeks }: { weeks: Summary["weeks"] }) {
       >
         {t.weekly}
       </h3>
-      <table className="w-full border-collapse">
+      <table
+        aria-labelledby="summary-weekly"
+        className="w-full border-collapse"
+      >
         <thead>
           <tr>
             <th scope="col" className={`${thClass} text-left`}>
@@ -126,7 +129,10 @@ function ProjectTable({ projects }: { projects: Summary["projects"] }) {
       {projects.length === 0 ? (
         <p className="text-sm text-muted">{t.noEntries}</p>
       ) : (
-        <table className="w-full border-collapse">
+        <table
+          aria-labelledby="summary-projects"
+          className="w-full border-collapse"
+        >
           <thead>
             <tr>
               <th scope="col" className={`${thClass} text-left`}>
