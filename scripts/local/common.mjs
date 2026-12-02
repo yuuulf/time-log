@@ -109,13 +109,31 @@ export const realFs = {
 };
 
 /**
- * 普段使い用のアプリを指定のブランチの最新にする（変更は残さない前提で、origin に合わせる）
+ * 普段使い用のアプリに origin の最新を取得する（作業中のファイルは変えない）
+ *
+ * @param {{ run: Run; appDir: string }} options
+ */
+export function fetchLatest({ run, appDir }) {
+  run("git", ["-C", appDir, "fetch", "origin"]);
+}
+
+/**
+ * 普段使い用のアプリを、取得済みの指定のブランチの最新に切り替える（変更は残さない前提で、origin に合わせる）
+ *
+ * @param {{ run: Run; appDir: string; branch: string }} options
+ */
+export function switchToLatest({ run, appDir, branch }) {
+  run("git", ["-C", appDir, "checkout", "-B", branch, `origin/${branch}`]);
+}
+
+/**
+ * 普段使い用のアプリを指定のブランチの最新にする（取得と切り替えを続けて行う）
  *
  * @param {{ run: Run; appDir: string; branch: string }} options
  */
 export function checkoutLatest({ run, appDir, branch }) {
-  run("git", ["-C", appDir, "fetch", "origin"]);
-  run("git", ["-C", appDir, "checkout", "-B", branch, `origin/${branch}`]);
+  fetchLatest({ run, appDir });
+  switchToLatest({ run, appDir, branch });
 }
 
 /**
@@ -134,8 +152,26 @@ function sleepSync(ms) {
 }
 
 /**
+ * launchd の登録を外し、外し終わるまで待つ（登録を外す処理（bootout）は裏で続くため）。
+ * 登録していなければ何もしない。KeepAlive のアプリも、登録を外せば起動し直されない。
+ *
+ * @param {{ run: Run; uid: number; label: string; sleep?: (ms: number) => void }} options
+ */
+export function stopAgent({ run, uid, label, sleep = sleepSync }) {
+  const service = `gui/${uid}/${label}`;
+  run("launchctl", ["bootout", service], { allowFailure: true });
+  // 外し終わる（print で見つからなくなる）まで、最大 10 秒待つ
+  for (let i = 0; i < 20; i += 1) {
+    if (
+      run("launchctl", ["print", service], { allowFailure: true }).status !== 0
+    )
+      break;
+    sleep(500);
+  }
+}
+
+/**
  * launchd の設定を書いて登録し直す（登録済みなら外してから登録する。アプリも起動し直す）。
- * 登録を外す処理（bootout）は裏で続くため、外し終わるまで待ってから登録する。
  *
  * @param {{ run: Run; fs: Fs; mise: string; paths: ReturnType<typeof import("./config.mjs").localPaths>; uid: number; sleep?: (ms: number) => void }} options
  */
@@ -151,17 +187,7 @@ export function registerAgents({
   fs.mkdir(paths.logsDir);
   for (const agent of launchAgents({ mise, paths })) {
     fs.writeFile(agent.path, agent.content);
-    const service = `gui/${uid}/${agent.label}`;
-    run("launchctl", ["bootout", service], { allowFailure: true });
-    // 外し終わる（print で見つからなくなる）まで、最大 10 秒待つ
-    for (let i = 0; i < 20; i += 1) {
-      if (
-        run("launchctl", ["print", service], { allowFailure: true }).status !==
-        0
-      )
-        break;
-      sleep(500);
-    }
+    stopAgent({ run, uid, label: agent.label, sleep });
     run("launchctl", ["bootstrap", `gui/${uid}`, agent.path]);
   }
 }

@@ -14,7 +14,7 @@
 - [x] 2.1 `scripts/local/backup.mjs` の `backup` に `name` を足し、記録を戻す `restoreBackup` を作る（design「更新前の記録: 毎日のバックアップとは別のファイルにする」「応答しないとき: 止めて、記録と版を戻す」）
   - `backup.test.ts` でテストすること: `name` の名前で作り、3 日分の数に数えないこと。`restoreBackup` が `-wal`・`-shm` を消して記録を置き換えること
   - コミット: 更新前の記録を写す・戻す処理を追加
-- [ ] 2.2 `common.mjs` の `checkoutLatest` を `fetchLatest`・`switchToLatest` に分け、`registerAgents` の待ち方を `stopAgent` に切り出す。`update.mjs` を、取得 → 止める → 更新前の記録 → 切り替えとビルド → 起動して確かめる、の順にし、失敗したときの戻し方を design のとおりにする（design「更新の順番」「応答しないとき」）
+- [x] 2.2 `common.mjs` の `checkoutLatest` を `fetchLatest`・`switchToLatest` に分け、`registerAgents` の待ち方を `stopAgent` に切り出す。`update.mjs` を、取得 → 止める → 更新前の記録 → 切り替えとビルド → 起動して確かめる、の順にし、失敗したときの戻し方を design のとおりにする（design「更新の順番」「応答しないとき」）
   - `update.test.ts` でテストすること:
     - 成功したときのコマンドの順番と、更新前の記録を `timelog-before-update.db` に写すこと
     - 取得に失敗したら、アプリを止めずビルドもせずに失敗すること
