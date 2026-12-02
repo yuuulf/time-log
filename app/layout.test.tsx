@@ -13,7 +13,10 @@ vi.mock("next/font/google", () => ({
 vi.mock("@/components/layout/RunningTask", () => ({
   RunningTask: () => <p>記録中のタスク</p>,
 }));
-vi.mock("next/navigation", () => ({ usePathname: () => "/" }));
+vi.mock("next/navigation", () => ({
+  usePathname: () => "/",
+  useRouter: () => ({ refresh: () => {} }),
+}));
 
 test("タブのタイトルはアプリ名「TimeLog」だけ", () => {
   expect(metadata.title).toBe("TimeLog");
