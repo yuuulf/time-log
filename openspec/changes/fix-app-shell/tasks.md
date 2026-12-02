@@ -5,7 +5,7 @@
 - [x] 1.1 `components/layout/RefreshOnVisible.tsx` を作り、`app/layout.tsx` に置く。タブが見えるようになったら `router.refresh()` を呼ぶ（design「別のタブ: タブが見えるようになったら `router.refresh()`」）
   - 隣の `RefreshOnVisible.test.tsx` でテストすること: 見えるようになったら `router.refresh()` を呼ぶこと、隠れたときは呼ばないこと
   - コミット: 別のタブから戻ったら表示を読み直す
-- [ ] 1.2 `SidebarShell` で、開いているあいだ `role="dialog"`・`aria-modal`・`aria-label` を付け、Tab・Shift+Tab をサイドバーの中で回す。768px 以上に広がったら閉じる。文言は `lib/messages.ts` のものを使う（design「開いたサイドバー: Tab を中で回し、ダイアログとして示す」）
+- [x] 1.2 `SidebarShell` で、開いているあいだ `role="dialog"`・`aria-modal`・`aria-label` を付け、Tab・Shift+Tab をサイドバーの中で回す。768px 以上に広がったら閉じる。文言は `lib/messages.ts` のものを使う（design「開いたサイドバー: Tab を中で回し、ダイアログとして示す」）
   - `SidebarShell.test.tsx` でテストすること:
     - 開いたときダイアログになり、閉じると外れること
     - 最後の要素で Tab なら閉じるボタンに、閉じるボタンで Shift+Tab なら最後の要素に移ること
