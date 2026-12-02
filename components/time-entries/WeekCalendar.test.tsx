@@ -8,6 +8,10 @@ import { messages } from "@/lib/messages";
 import { MINUTE_PX } from "./TimelineBoard";
 import { WeekCalendar } from "./WeekCalendar";
 
+// 今の時刻を進める hook（useLiveNow）が日付の変わり目で読み直しに使う
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ refresh: vi.fn() }),
+}));
 vi.mock("@/lib/time-entries/actions", () => ({
   createEntryAction: vi.fn(),
   updateEntryAction: vi.fn(),
