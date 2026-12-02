@@ -102,6 +102,56 @@ test("カンマ・ダブルクォート・改行を含む値はダブルクォ�
   expect(csv).toContain(',"A社, ""見積""","行1\n行2","A, B 社"\r\n');
 });
 
+test.each(["=", "+", "-", "@", "\t", "\r"])(
+  "タスク名・プロジェクト・クライアントが %j で始まるときは先頭に ' を付ける",
+  (mark) => {
+    const csv = toEntriesCsv([
+      entry({
+        taskName: `${mark}1+1`,
+        project: { name: `${mark}保守`, client: { name: `${mark}社内` } },
+      }),
+    ]);
+    // 復帰（CR）を含む値は、今までどおりダブルクォートで囲む
+    const field = (value: string) =>
+      mark === "\r" ? `"'${value}"` : `'${value}`;
+
+    expect(csv).toContain(
+      `,65,${field(`${mark}1+1`)},${field(`${mark}保守`)},${field(`${mark}社内`)}\r\n`,
+    );
+  },
+);
+
+test("途中に記号がある値には ' を付けない", () => {
+  const csv = toEntriesCsv([
+    entry({
+      taskName: "A=B の確認",
+      project: { name: "保守-1", client: { name: "A@社" } },
+    }),
+  ]);
+
+  expect(lines(csv)[1]).toBe(
+    "2026-11-18,09:00:00,10:05:30,65,A=B の確認,保守-1,A@社",
+  );
+});
+
+test("' を付けた値がカンマを含むときはダブルクォートで囲む", () => {
+  const csv = toEntriesCsv([entry({ taskName: "=A,B" })]);
+
+  expect(lines(csv)[1]).toBe(`2026-11-18,09:00:00,10:05:30,65,"'=A,B",,`);
+});
+
+test("日付・時刻・作業時間の列には ' を付けない", () => {
+  const csv = toEntriesCsv([entry({ taskName: "-確認" })]);
+
+  expect(lines(csv)[1].split(",").slice(0, 5)).toEqual([
+    "2026-11-18",
+    "09:00:00",
+    "10:05:30",
+    "65",
+    "'-確認",
+  ]);
+});
+
 test("記録がないときは列名の行だけにする", () => {
   expect(toEntriesCsv([])).toBe(`﻿${HEADER}\r\n`);
 });
