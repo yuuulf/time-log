@@ -64,7 +64,7 @@ npm run local:update
 
 - Mac が起動しているとき、ログインしたときと毎日 12:00 に、記録のバックアップを `~/Library/Application Support/TimeLog/backups/timelog-YYYY-MM-DD.db` にとります（12:00 にスリープしていたら、起きたときにとります）
 - 日付ごとに 1 つで、新しい 3 日分だけを残します。手でとるときは `npm run local:backup` を実行します
-- バックアップから戻すときは、アプリを止めてから記録を置き換え、起動し直します
+- バックアップから戻すときは、アプリを止めてから記録を置き換え、起動し直します（更新前の記録 `timelog-before-update.db` からも、同じ手順で戻せます）
 
 ```bash
 launchctl bootout gui/$(id -u)/local.timelog.app
