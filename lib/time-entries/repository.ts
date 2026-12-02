@@ -1,4 +1,15 @@
-import { and, desc, eq, gte, isNull, lt, max, ne } from "drizzle-orm";
+import {
+  and,
+  desc,
+  eq,
+  gte,
+  isNotNull,
+  isNull,
+  lt,
+  max,
+  ne,
+  type SQL,
+} from "drizzle-orm";
 import type { Db } from "@/lib/db/client";
 import {
   clients,
@@ -8,6 +19,7 @@ import {
   type TimeEntry,
 } from "@/lib/db/schema";
 import { DAY_MS, dayRange, splitByJstDay } from "@/lib/time";
+import { ALL_ENTRIES, type EntryFilter } from "./filter";
 
 /** 記録に付けて返すプロジェクト。client は紐づいたクライアント（アーカイブ済みでもよい）、なければ null */
 export type EntryProject = Pick<Project, "id" | "name" | "color"> & {
@@ -162,14 +174,43 @@ export function listEntriesOfDay(db: Db, now: Date): EntryWithProject[] {
   return listEntriesBetween(db, from, to);
 }
 
-/** from 以降、to より前（to は含まない）に開始した記録を、プロジェクト付きで新しい順に返す */
+/**
+ * 絞り込みの条件。クライアントはプロジェクトに紐づいたクライアントで判定し、アーカイブしたプロジェクトも含む。
+ * 「クライアントなし」はプロジェクトのある記録のうち、プロジェクトにクライアントがないもの
+ */
+function filterCondition(filter: EntryFilter): SQL | undefined {
+  switch (filter.kind) {
+    case "all":
+      return undefined;
+    case "noProject":
+      return isNull(timeEntries.projectId);
+    case "noClient":
+      return and(isNotNull(timeEntries.projectId), isNull(projects.clientId));
+    case "client":
+      return eq(projects.clientId, filter.client.id);
+    case "project":
+      return eq(timeEntries.projectId, filter.project.id);
+  }
+}
+
+/**
+ * from 以降、to より前（to は含まない）に開始した記録を、プロジェクト付きで新しい順に返す。
+ * filter で絞り込める（省略時はすべて）
+ */
 export function listEntriesBetween(
   db: Db,
   from: Date,
   to: Date,
+  filter: EntryFilter = ALL_ENTRIES,
 ): EntryWithProject[] {
   return selectEntriesWithProject(db)
-    .where(and(gte(timeEntries.startedAt, from), lt(timeEntries.startedAt, to)))
+    .where(
+      and(
+        gte(timeEntries.startedAt, from),
+        lt(timeEntries.startedAt, to),
+        filterCondition(filter),
+      ),
+    )
     .orderBy(desc(timeEntries.startedAt), desc(timeEntries.id))
     .all()
     .map(toEntryWithProject);

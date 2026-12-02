@@ -1,5 +1,5 @@
 import { render, screen } from "@testing-library/react";
-import { expect, test } from "vitest";
+import { describe, expect, test } from "vitest";
 import { messages } from "@/lib/messages";
 import { resolveHistoryQuery } from "@/lib/time-entries/history";
 import { PeriodControls } from "./PeriodControls";
@@ -116,4 +116,71 @@ test("期間の指定中は「今月」を出さない", () => {
   renderControls({ from: "2026-10-01", to: "2026-10-15" });
 
   expect(screen.queryByText(t.thisMonth)).toBeNull();
+});
+
+describe("引き継ぐクエリ", () => {
+  const renderWith = (params: Record<string, string>) =>
+    render(
+      <PeriodControls
+        view={resolveHistoryQuery(params, now)}
+        basePath="/history"
+        extraQuery={{ project: "11" }}
+      />,
+    );
+  const href = (name: string) =>
+    screen.getByRole("link", { name }).getAttribute("href");
+
+  test("月の切り替えと「今月」のリンクに付ける", () => {
+    renderWith({ month: "2026-09" });
+
+    expect(href(t.prevMonth)).toBe("/history?month=2026-08&project=11");
+    expect(href(t.nextMonth)).toBe("/history?month=2026-10&project=11");
+    expect(href(t.thisMonth)).toBe("/history?month=2026-11&project=11");
+  });
+
+  test("「月ごとの表示」のリンクに付ける", () => {
+    renderWith({ from: "2026-10-01", to: "2026-10-15" });
+
+    expect(href(t.monthView)).toBe("/history?project=11");
+  });
+
+  test("期間のフォームに hidden の欄で入れ、期間と一緒に送る", () => {
+    renderWith({ from: "2026-10-01", to: "2026-10-15" });
+
+    const form = screen.getByRole("button", { name: t.show }).closest("form")!;
+    const hidden = form.querySelector<HTMLInputElement>(
+      'input[type="hidden"][name="project"]',
+    );
+    expect(hidden?.value).toBe("11");
+    expect(new URLSearchParams(new FormData(form) as never).toString()).toBe(
+      "project=11&from=2026-10-01&to=2026-10-15",
+    );
+  });
+});
+
+test("引き継ぐクエリを渡さなければ、リンクとフォームには月・期間だけを付ける（集計ページ）", () => {
+  renderControls({ month: "2026-09" });
+
+  expect(
+    screen.getByRole("link", { name: t.prevMonth }).getAttribute("href"),
+  ).toBe("/summary?month=2026-08");
+  expect(
+    screen.getByRole("link", { name: t.thisMonth }).getAttribute("href"),
+  ).toBe("/summary?month=2026-11");
+  const form = screen.getByRole("button", { name: t.show }).closest("form")!;
+  expect([...new FormData(form).keys()]).toEqual(["from", "to"]);
+});
+
+test("子要素を同じ行の最後に置く", () => {
+  render(
+    <PeriodControls view={resolveHistoryQuery({}, now)} basePath="/history">
+      <button type="button">絞り込み</button>
+    </PeriodControls>,
+  );
+
+  const button = screen.getByRole("button", { name: "絞り込み" });
+  expect(button.parentElement?.lastElementChild).toBe(button);
+  expect(button.parentElement?.contains(screen.getByRole("navigation"))).toBe(
+    true,
+  );
 });

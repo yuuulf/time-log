@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { NextRequest } from "next/server";
 import { createClient } from "@/lib/clients/repository";
 import { createDb, type Db } from "@/lib/db/client";
@@ -157,4 +157,101 @@ test("期間の指定に誤りがあると 400 を返す", async () => {
 
   expect(response.status).toBe(400);
   expect(response.headers.get("Content-Disposition")).toBeNull();
+});
+
+describe("絞り込み", () => {
+  /** クライアント A・B、A・B の同じ名前のプロジェクトとクライアントなしのプロジェクトと、それぞれの 11 月の記録を入れる */
+  function setup() {
+    const a = createClient(db, { name: "A 社", note: "" }, now);
+    const b = createClient(db, { name: "B 社", note: "" }, now);
+    const project = (name: string, clientId: number | null) =>
+      createProject(
+        db,
+        { name, color: DEFAULT_PROJECT_COLOR, clientId, description: "" },
+        now,
+      );
+    const siteA = project("サイト改修", a.id);
+    const siteB = project("サイト改修", b.id);
+    const own = project("社内ツール", null);
+    /** 11 月 18 日の hour 時から 30 分の記録を入れる */
+    const add = (taskName: string, hour: number, projectId: number | null) => {
+      const h = String(hour).padStart(2, "0");
+      addEntry(
+        taskName,
+        at("2026-11-18", `${h}:00:00`),
+        at("2026-11-18", `${h}:30:00`),
+        projectId,
+      );
+    };
+    add("A", 9, siteA.id);
+    add("B", 10, siteB.id);
+    add("社内", 11, own.id);
+    add("なし", 12, null);
+    // 10 月の記録は含まない
+    addEntry(
+      "10月の A",
+      at("2026-10-18", "09:00:00"),
+      at("2026-10-18", "09:30:00"),
+      siteA.id,
+    );
+    return { a, siteA, own };
+  }
+  const tasks = async (response: Response) =>
+    (await rows(response)).map((row) => row.split(",")[4]);
+  const filename = (response: Response) =>
+    decodeURIComponent(
+      response.headers
+        .get("Content-Disposition")!
+        .replace(/^.*filename\*=UTF-8''/, ""),
+    );
+
+  test("プロジェクトで絞り込むと、そのプロジェクトの記録だけを出し、ファイル名にクライアント名とプロジェクト名を付ける", async () => {
+    const { siteA } = setup();
+
+    const response = await get(`?month=2026-11&project=${siteA.id}`);
+
+    expect(await tasks(response)).toEqual(["A"]);
+    expect(filename(response)).toBe("記録 2026年11月 A 社 サイト改修.csv");
+  });
+
+  test("クライアントのないプロジェクトはプロジェクト名だけを付ける", async () => {
+    const { own } = setup();
+
+    const response = await get(`?month=2026-11&project=${own.id}`);
+
+    expect(await tasks(response)).toEqual(["社内"]);
+    expect(filename(response)).toBe("記録 2026年11月 社内ツール.csv");
+  });
+
+  test("クライアントで絞り込むと、そのクライアントのプロジェクトの記録だけを出し、ファイル名にクライアント名を付ける", async () => {
+    const { a } = setup();
+
+    const response = await get(`?from=2026-11-01&to=2026-11-30&client=${a.id}`);
+
+    expect(await tasks(response)).toEqual(["A"]);
+    expect(filename(response)).toBe(
+      "記録 2026年11月1日〜2026年11月30日 A 社.csv",
+    );
+  });
+
+  test.each([
+    ["project=none", ["なし"], "記録 2026年11月 プロジェクトなし.csv"],
+    ["client=none", ["社内"], "記録 2026年11月 クライアントなし.csv"],
+  ])("%s で絞り込む", async (query, expected, name) => {
+    setup();
+
+    const response = await get(`?month=2026-11&${query}`);
+
+    expect(await tasks(response)).toEqual(expected);
+    expect(filename(response)).toBe(name);
+  });
+
+  test("絞り込みが正しくない（存在しない）ときは、すべての記録を絞り込みなしのファイル名で出す", async () => {
+    setup();
+
+    const response = await get("?month=2026-11&project=99");
+
+    expect(await tasks(response)).toEqual(["A", "B", "社内", "なし"]);
+    expect(filename(response)).toBe("記録 2026年11月.csv");
+  });
 });

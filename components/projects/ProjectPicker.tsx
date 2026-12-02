@@ -5,6 +5,7 @@ import { Check, ChevronDown } from "lucide-react";
 import { fieldFocusVisibleClassName } from "@/components/ui/fieldStyles";
 import { nextIndex, usePopover } from "@/components/ui/usePopover";
 import { messages } from "@/lib/messages";
+import { groupProjectsByClient } from "@/lib/projects/group";
 import { ProjectIcon } from "./ProjectIcon";
 import type { EntryProject } from "./types";
 
@@ -28,40 +29,6 @@ type Props = {
   "aria-invalid"?: boolean;
   "aria-describedby"?: string;
 };
-
-/** クライアントごとのまとまり */
-type ClientGroup = {
-  client: NonNullable<EntryProject["client"]>;
-  projects: EntryProject[];
-};
-
-/**
- * 選択肢をクライアントなしのプロジェクトと、クライアントごとのまとまり（クライアントの登録順＝id の順）に分ける。
- * まとまりの中は受け取った順（登録順）のまま
- */
-export function groupProjectsByClient(projects: EntryProject[]): {
-  withoutClient: EntryProject[];
-  groups: ClientGroup[];
-} {
-  const withoutClient: EntryProject[] = [];
-  const groups = new Map<number, ClientGroup>();
-  for (const project of projects) {
-    if (!project.client) {
-      withoutClient.push(project);
-      continue;
-    }
-    const group = groups.get(project.client.id) ?? {
-      client: project.client,
-      projects: [],
-    };
-    group.projects.push(project);
-    groups.set(project.client.id, group);
-  }
-  return {
-    withoutClient,
-    groups: [...groups.values()].sort((a, b) => a.client.id - b.client.id),
-  };
-}
 
 /**
  * 色のアイコン付きのプロジェクトのプルダウン（WAI-ARIA の listbox）。

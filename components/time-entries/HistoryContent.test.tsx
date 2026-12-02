@@ -1,10 +1,16 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { describe, expect, test, vi } from "vitest";
 import { messages } from "@/lib/messages";
+import {
+  filterOptions,
+  resolveEntryFilter,
+  type EntryFilter,
+} from "@/lib/time-entries/filter";
 import {
   historySwitchHrefs,
   resolveHistoryPageQuery,
 } from "@/lib/time-entries/history";
+import type { EntryItemData } from "./EntryItem";
 import { HistoryContent } from "./HistoryContent";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
@@ -266,4 +272,161 @@ describe("CSV 出力の位置", () => {
       expect(link.className).toContain("ml-auto");
     },
   );
+});
+
+describe("絞り込み", () => {
+  const a = { id: 1, name: "A 社" };
+  const own = { id: 12, name: "社内ツール", color: "green", client: null };
+  const site = { id: 11, name: "サイト改修", color: "teal", client: a };
+  const options = filterOptions([site, own], [a]);
+  const at = (time: string) => new Date(`2026-10-15T${time}+09:00`);
+  /** EntryHistory と同じく、URL のクエリから絞り込みを決めて描く（記録は絞り込んだものを渡す） */
+  const renderFiltered = (
+    params: Record<string, string>,
+    entries: EntryItemData[] = [],
+  ) => {
+    const view = resolveHistoryPageQuery(params, now, "list");
+    const filter: EntryFilter =
+      view.mode === "week"
+        ? { kind: "all" }
+        : resolveEntryFilter(params, options);
+    return render(
+      <HistoryContent
+        view={view}
+        entries={entries}
+        filter={filter}
+        filterOptions={options}
+        now={now}
+        switchHrefs={historySwitchHrefs(view, now)}
+      />,
+    );
+  };
+  const pickerButton = () =>
+    screen.getByRole("button", { name: /^絞り込み：/ });
+
+  test("月の表示では、期間の入力欄と同じ行の最後に絞り込みのプルダウンを置き、今の絞り込みを出す", () => {
+    renderFiltered({ month: "2026-10", project: "11" });
+
+    expect(pickerButton().textContent).toBe("サイト改修");
+    const row = screen
+      .getByRole("button", { name: t.show })
+      .closest("section")!.parentElement!;
+    expect(row.lastElementChild?.contains(pickerButton())).toBe(true);
+  });
+
+  test("期間の表示と、期間の入力に誤りがあるときも出す", () => {
+    renderFiltered({ from: "2026-10-01", to: "2026-10-15", client: "1" });
+    expect(pickerButton().textContent).toBe("A 社（すべて）");
+  });
+
+  test("期間の入力に誤りがあるときも出し、絞り込みを保つ", () => {
+    renderFiltered({ from: "2026-10-15", to: "2026-10-01", project: "none" });
+
+    expect(screen.getByRole("alert")).toBeDefined();
+    expect(pickerButton().textContent).toBe(messages.timeEntries.noProject);
+  });
+
+  test("URL の絞り込みが正しくないときは「すべて」と出す", () => {
+    renderFiltered({ month: "2026-10", project: "99" });
+    expect(pickerButton().textContent).toBe(t.filter.all);
+  });
+
+  test("絞り込んだ記録を一覧に出し、日ごとの合計時間はその記録で計算する", () => {
+    const ownEntry = (id: number, start: string, end: string) => ({
+      id,
+      taskName: `資料作成 ${id}`,
+      startedAt: at(start),
+      endedAt: at(end),
+      project: own,
+    });
+    renderFiltered({ month: "2026-10", project: "12" }, [
+      ownEntry(3, "13:00:00", "13:30:00"),
+      ownEntry(2, "09:00:00", "10:00:00"),
+    ]);
+
+    const day = screen.getByRole("region", { name: /10月15日/ });
+    expect(within(day).getByText("1時間30分")).toBeDefined();
+    expect(
+      within(day).getAllByRole("textbox", {
+        name: messages.timeEntries.taskName,
+      }),
+    ).toHaveLength(2);
+  });
+
+  test("絞り込んでいて記録がなければ、条件に合う記録がないことを伝える", () => {
+    renderFiltered({ month: "2026-10", client: "none" });
+
+    expect(screen.getByText(t.filteredEmpty)).toBeDefined();
+    expect(screen.queryByText(t.empty)).toBeNull();
+  });
+
+  test("絞り込んでいなければ、今までどおりこの期間の記録がないことを伝える", () => {
+    renderFiltered({ month: "2026-10" });
+    expect(screen.getByText(t.empty)).toBeDefined();
+  });
+
+  test("月の切り替え・期間のフォームに絞り込みを引き継ぐ", () => {
+    renderFiltered({ month: "2026-10", client: "1" });
+
+    expect(
+      screen.getByRole("link", { name: t.prevMonth }).getAttribute("href"),
+    ).toBe("/history?month=2026-09&client=1");
+    expect(
+      document.querySelector<HTMLInputElement>(
+        'input[type="hidden"][name="client"]',
+      )?.value,
+    ).toBe("1");
+  });
+
+  test("絞り込んでいなければ、月の切り替えには月だけを付ける", () => {
+    renderFiltered({ month: "2026-10", project: "99" });
+
+    expect(
+      screen.getByRole("link", { name: t.prevMonth }).getAttribute("href"),
+    ).toBe("/history?month=2026-09");
+  });
+
+  test("カレンダーへの切り替えの行き先には絞り込みを付けない", () => {
+    expect(
+      historySwitchHrefs(
+        resolveHistoryPageQuery(
+          { month: "2026-10", project: "11" },
+          now,
+          "list",
+        ),
+        now,
+      ).timeline,
+    ).toBe("/history?week=2026-10-26");
+  });
+
+  test.each([
+    [
+      { month: "2026-10", project: "11" },
+      "/history/export?month=2026-10&project=11",
+    ],
+    [
+      { from: "2026-10-01", to: "2026-10-15", client: "none" },
+      "/history/export?from=2026-10-01&to=2026-10-15&client=none",
+    ],
+    [{ month: "2026-10", project: "99" }, "/history/export?month=2026-10"],
+  ])("%j の CSV のリンクは %s", (params, href) => {
+    renderFiltered(params);
+
+    expect(
+      screen.getByRole("link", { name: t.csv.export }).getAttribute("href"),
+    ).toBe(href);
+  });
+
+  test("週のカレンダーの CSV のリンクは、URL に絞り込みがあっても週の期間だけ", () => {
+    renderFiltered({ week: "2026-11-09", project: "11" });
+
+    expect(
+      screen.getByRole("link", { name: t.csv.export }).getAttribute("href"),
+    ).toBe("/history/export?from=2026-11-09&to=2026-11-15");
+  });
+
+  test("週のカレンダーには絞り込みのプルダウンを出さない", () => {
+    renderFiltered({ week: "2026-11-09", project: "11" });
+    expect(screen.queryByRole("button", { name: /^絞り込み：/ })).toBeNull();
+  });
 });

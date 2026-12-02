@@ -15,7 +15,11 @@ import {
   updateEntry,
 } from "./repository";
 import { createClient, setClientArchived } from "@/lib/clients/repository";
-import { createProject, updateProject } from "@/lib/projects/repository";
+import {
+  createProject,
+  setProjectArchived,
+  updateProject,
+} from "@/lib/projects/repository";
 
 const at = (time: string) => new Date(`2026-11-18T${time}+09:00`);
 
@@ -288,6 +292,103 @@ describe("期間の一覧", () => {
       "先",
       "朝",
     ]);
+  });
+});
+
+describe("期間の一覧の絞り込み", () => {
+  const from = at("00:00:00");
+  const to = at("23:59:59");
+
+  /** クライアント A・B、A のプロジェクト 2 つ（片方はアーカイブ）、B とクライアントなしのプロジェクトと、それぞれの記録を入れる */
+  function setup() {
+    const now = at("08:00:00");
+    const a = createClient(db, { name: "A 社", note: "" }, now);
+    const b = createClient(db, { name: "B 社", note: "" }, now);
+    const project = (name: string, clientId: number | null) =>
+      createProject(
+        db,
+        { name, color: "teal", clientId, description: "" },
+        now,
+      );
+    const siteA = project("サイト改修", a.id);
+    const oldA = project("旧案件", a.id);
+    const siteB = project("サイト改修", b.id);
+    const own = project("社内ツール", null);
+    setProjectArchived(db, oldA.id, now, now);
+    /** hour 時から 1 時間の記録を入れる */
+    const insert = (
+      taskName: string,
+      hour: number,
+      projectId: number | null,
+    ) => {
+      const startedAt = at(`${String(hour).padStart(2, "0")}:00:00`);
+      db.insert(timeEntries)
+        .values({
+          taskName,
+          projectId,
+          startedAt,
+          endedAt: new Date(startedAt.getTime() + 60 * 60_000),
+          createdAt: startedAt,
+          updatedAt: startedAt,
+        })
+        .run();
+    };
+    insert("A のサイト", 9, siteA.id);
+    insert("A の旧案件", 10, oldA.id);
+    insert("B のサイト", 11, siteB.id);
+    insert("社内", 12, own.id);
+    insert("なし", 13, null);
+    return { a, siteA, siteB };
+  }
+  const names = (filter: Parameters<typeof listEntriesBetween>[3]) =>
+    listEntriesBetween(db, from, to, filter).map((e) => e.taskName);
+
+  test("省略すればすべて", () => {
+    setup();
+    expect(listEntriesBetween(db, from, to).map((e) => e.taskName)).toEqual([
+      "なし",
+      "社内",
+      "B のサイト",
+      "A の旧案件",
+      "A のサイト",
+    ]);
+  });
+
+  test("プロジェクトでは、そのプロジェクトの記録だけ（同じ名前の別のクライアントのプロジェクトは含まない）", () => {
+    const { siteA } = setup();
+    expect(
+      names({ kind: "project", project: { ...siteA, client: null } }),
+    ).toEqual(["A のサイト"]);
+  });
+
+  test("プロジェクトなしでは、プロジェクトのない記録だけ", () => {
+    setup();
+    expect(names({ kind: "noProject" })).toEqual(["なし"]);
+  });
+
+  test("クライアントでは、そのクライアントのプロジェクト（アーカイブしたものも）の記録だけ", () => {
+    const { a } = setup();
+    expect(names({ kind: "client", client: a })).toEqual([
+      "A の旧案件",
+      "A のサイト",
+    ]);
+  });
+
+  test("クライアントなしでは、クライアントのないプロジェクトの記録だけ（プロジェクトのない記録は含まない）", () => {
+    setup();
+    expect(names({ kind: "noClient" })).toEqual(["社内"]);
+  });
+
+  test("絞り込んでも期間の外の記録は含まない", () => {
+    setup();
+    expect(
+      listEntriesBetween(db, at("12:30:00"), to, { kind: "noProject" }).map(
+        (e) => e.taskName,
+      ),
+    ).toEqual(["なし"]);
+    expect(
+      listEntriesBetween(db, at("13:30:00"), to, { kind: "noProject" }),
+    ).toEqual([]);
   });
 });
 

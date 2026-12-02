@@ -210,6 +210,19 @@ export const messages = {
     rangeSeparator: "〜",
     show: "表示",
     empty: "この期間の記録はありません。",
+    /** 絞り込んでいて、条件に合う記録がないとき */
+    filteredEmpty: "条件に合う記録はありません。",
+    /** 一覧の記録のプロジェクト・クライアントでの絞り込み */
+    filter: {
+      /** プルダウンの選択肢の一覧の名前 */
+      label: "絞り込み",
+      /** プルダウンのボタンの名前（例: 「絞り込み：すべて」） */
+      button: (name: string) => `絞り込み：${name}`,
+      all: "すべて",
+      noClient: "クライアントなし",
+      /** クライアントのプロジェクトすべての選択肢（例: 「A 社（すべて）」） */
+      client: (name: string) => `${name}（すべて）`,
+    },
     csv: {
       /** 「CSV 出力」ボタンの名前 */
       export: "CSV 出力",
@@ -223,8 +236,14 @@ export const messages = {
         "プロジェクト",
         "クライアント",
       ],
-      /** ダウンロードするファイルの名前（例: 「記録 2026年11月.csv」） */
-      filename: (heading: string) => `記録 ${heading}.csv`,
+      /**
+       * ダウンロードするファイルの名前（例: 「記録 2026年11月.csv」）。
+       * 絞り込んでいれば、その名前を後ろに付ける（例: 「記録 2026年11月 A 社.csv」）
+       */
+      filename: (heading: string, filterName?: string) =>
+        filterName
+          ? `記録 ${heading} ${filterName}.csv`
+          : `記録 ${heading}.csv`,
     },
     errors: {
       dateRequired: "開始日と終了日を入力してください。",
