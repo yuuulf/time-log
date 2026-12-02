@@ -5,11 +5,11 @@ import { useRouter } from "next/navigation";
 import { toDateKey } from "@/lib/time";
 
 /** 今の時刻を進める間隔（ms） */
-export const LIVE_NOW_INTERVAL_MS = 60 * 1000;
+export const LIVE_NOW_INTERVAL_MS = 10 * 60 * 1000;
 
 /**
- * 開いたままでも進む今の時刻。サーバーで描いた時刻（serverNow）から始め、1 分ごとに今の時刻に合わせる。
- * 日本時間の日付が serverNow と変わったら、表示を読み直す（router.refresh）。
+ * 開いたままでも進む今の時刻。サーバーで描いた時刻（serverNow）から始め、10 分ごとに今の時刻に合わせる（間隔は開いた時点から数える）。
+ * 日本時間の日付が serverNow と変わったら、表示を読み直す（router.refresh。最大で 10 分遅れる）。
  * serverNow が新しくなったら（読み直し・操作のあと）、その値に合わせる
  */
 export function useLiveNow(serverNow: Date): Date {

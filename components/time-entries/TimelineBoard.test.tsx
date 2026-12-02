@@ -77,7 +77,7 @@ test("複数の日のときは、選んだ列の日の入力欄をその列の�
   expect(editor()!.style.left).toContain("18rem");
 });
 
-test("開いたままでも、1 分ごとに今の時刻の線と今より後の場所を進め、進んだ分は追加できる", () => {
+test("開いたままでも、10 分ごとに今の時刻の線と今より後の場所を進め、進んだ分は追加できる", () => {
   vi.useFakeTimers({ toFake: ["Date", "setInterval", "clearInterval"] });
   vi.setSystemTime(now);
   render(
@@ -93,8 +93,14 @@ test("開いたままでも、1 分ごとに今の時刻の線と今より後の
     `${15 * 60 * MINUTE_PX}px`,
   );
 
+  // 10 分たつ前には進まない
+  act(() => vi.advanceTimersByTime(9 * 60 * 1000));
+  expect(screen.getByTestId("timeline-now").style.top).toBe(
+    `${15 * 60 * MINUTE_PX}px`,
+  );
+
   // 操作しないまま 16:00 になる
-  act(() => vi.advanceTimersByTime(60 * 60 * 1000));
+  act(() => vi.advanceTimersByTime(51 * 60 * 1000));
 
   expect(screen.getByTestId("timeline-now").style.top).toBe(
     `${16 * 60 * MINUTE_PX}px`,
