@@ -118,6 +118,21 @@ describe("createProjectAction", () => {
     expect(listProjects(db, { archived: false })).toHaveLength(1);
   });
 
+  test.each([
+    ["大文字と小文字", "ABC", "abc"],
+    ["全角と半角", "Ａ社サイト", "A社サイト"],
+  ])("%sが違えば別の名前として登録できる", async (_, existing, name) => {
+    addProject(existing);
+
+    const result = await createProjectAction({}, form({ ...fields, name }));
+
+    expect(result).toEqual({ ok: true });
+    expect(listProjects(db, { archived: false }).map((p) => p.name)).toEqual([
+      existing,
+      name,
+    ]);
+  });
+
   test("同じクライアントに同じ名前のプロジェクトがあれば、アーカイブ済みでも登録しない", async () => {
     const a = addClient("A 社");
     const site = addProject("サイト改修", a.id);

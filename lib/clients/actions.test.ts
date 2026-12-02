@@ -65,6 +65,32 @@ describe("createClientAction", () => {
     expect(refresh).not.toHaveBeenCalled();
   });
 
+  test("前後の空白だけが違う名前は同じ名前として登録しない", async () => {
+    addClient("A 社");
+
+    const result = await createClientAction(
+      {},
+      form({ name: " A 社 ", note: "" }),
+    );
+
+    expect(result).toEqual({ errors: { name: errors.nameTaken } });
+  });
+
+  test.each([
+    ["大文字と小文字", "ABC", "abc"],
+    ["全角と半角", "Ａ社", "A社"],
+  ])("%sが違えば別の名前として登録できる", async (_, existing, name) => {
+    addClient(existing);
+
+    const result = await createClientAction({}, form({ name, note: "" }));
+
+    expect(result).toEqual({ ok: true });
+    expect(listClients(db, { archived: false }).map((c) => c.name)).toEqual([
+      existing,
+      name,
+    ]);
+  });
+
   test("同じ名前のクライアントがあれば、アーカイブ済みでも登録しない", async () => {
     const a = addClient("A 社");
     setClientArchived(db, a.id, now, now);
