@@ -14,7 +14,8 @@ rules:
   proposal:
     - スコープ外（やらないこと）を明記する
     - README.md の更新が必要かどうかを記載する
-    - New Capabilities の各 capability の説明は、アーカイブでその spec の目的（Purpose）になる。その capability が何のためのものかが分かる 50 文字以上の文で書く（短いと OpenSpec の検証に通らず、アーカイブできない）
+    - New Capabilities の各 capability の説明は、アーカイブでその spec の目的（Purpose）になる。その
+      capability が何のためのものかが分かる 50 文字以上の文で書く（短いと OpenSpec の検証に通らず、アーカイブできない）
   specs:
     - シナリオはユーザーから観察できる振る舞いで書く
   design:
@@ -39,11 +40,12 @@ operations:
       - テスト結果は簡潔に報告し、失敗時のみ詳細を示す
   archive:
     guidance:
-      - archive は PR の `archive` ラベルで GitHub Actions が実行する。spec と実装の整合をレビューで確認してから付ける
-      - npm run lint / npm run format:check / npm test / npm run build がすべて成功することを確認する
+      - archive は PR の `archive` ラベルで GitHub Actions が実行する。spec
+        と実装の整合をレビューで確認してから付ける
+      - npm run lint / npm run format:check / npm test / npm run build
+        がすべて成功することを確認する
       - tasks.md に未完了のタスクがないことを確認する
       - 仕様（spec）と実装が整合していることを確認する
       # 完了時
       - アーカイブ結果（同期された spec）を要約し、追加で適用が必要なことがあれば明示する
-
-
+skillsScope: project
