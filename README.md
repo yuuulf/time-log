@@ -154,8 +154,8 @@ PR では GitHub Actions の CI が format:check・lint・typecheck・test・bui
 
 仕様と計画は [OpenSpec](https://github.com/Fission-AI/OpenSpec) で管理しています（`openspec/`）。
 
-1. change を作り、proposal・specs・design・tasks を書く（`/opsx:propose`）
-2. ブランチを切り、tasks.md に沿って実装する（`/opsx:apply`）
+1. change を作り、proposal・specs・design・tasks を書く（`/openspec-propose`）
+2. ブランチを切り、tasks.md に沿って実装する（`/openspec-apply-change`）
 3. PR を作り、レビューで spec と実装が合っているかを確認する
 4. tasks.md がすべて完了していることを確かめ、PR に `archive` ラベルを付ける
 
