@@ -1,42 +1,58 @@
 "use client";
 
-import { usePathname } from "next/navigation";
-import { useEffect } from "react";
-import { favicons } from "./favicons";
+import { useSyncExternalStore } from "react";
+import { darkFaviconMedia, favicons } from "./favicons";
 
-/** 通常用と記録中用の URL の組（ライトはライト、ダークはダークに対応させる） */
-const pairs = [
-  [favicons.normal.light, favicons.recording.light],
-  [favicons.normal.dark, favicons.recording.dark],
-] as const;
+type Theme = "light" | "dark";
 
-/**
- * `<head>` のファビコンの `href` を、記録中なら記録中用に、そうでなければ通常用に書き換える。
- * `media` などほかの属性は変えないので、ライト・ダークの出し分けはブラウザに任せる
- */
-export function applyFavicons(recording: boolean) {
-  const links =
-    document.head.querySelectorAll<HTMLLinkElement>('link[rel="icon"]');
-  for (const link of links) {
-    const href = link.getAttribute("href");
-    for (const [normal, rec] of pairs) {
-      const from = recording ? normal : rec;
-      const to = recording ? rec : normal;
-      if (href === from) link.setAttribute("href", to);
-    }
-  }
+/** OS・ブラウザのカラースキーム変更を購読する */
+function subscribeTheme(onStoreChange: () => void) {
+  const media = window.matchMedia?.(darkFaviconMedia);
+  if (!media) return () => {};
+  media.addEventListener("change", onStoreChange);
+  return () => media.removeEventListener("change", onStoreChange);
+}
+
+/** 現在のカラースキームを返す。matchMedia が使えないときは null */
+function getThemeSnapshot(): Theme | null {
+  const media = window.matchMedia?.(darkFaviconMedia);
+  if (!media) return null;
+  return media.matches ? "dark" : "light";
+}
+
+/** SSR とハイドレーション初回ではテーマを決めず、2 本出しに分岐させる */
+function getServerThemeSnapshot(): Theme | null {
+  return null;
 }
 
 /**
- * 記録中かどうかに合わせてファビコンを切り替える。何も描かない。
- * ページを移動したときに Next.js が `<head>` の要素を作り直しても記録中用のままになるよう、移動のたびに書き換え直す
+ * 記録中かどうかに合わせて `<head>` のファビコンを切り替える。
+ * クライアントでは現在のテーマに対応する 1 本だけを `key={href}` で描き、
+ * 状態やテーマの変化時に `<link>` 要素ごと差し替えて Chrome のキャッシュ停滞を防ぐ
  */
 export function RecordingFavicon({ recording }: { recording: boolean }) {
-  const pathname = usePathname();
-  useEffect(() => {
-    applyFavicons(recording);
-    // 記録中の表示が消えるとき（アンマウント）は通常用に戻す
-    return () => applyFavicons(false);
-  }, [recording, pathname]);
-  return null;
+  const theme = useSyncExternalStore(
+    subscribeTheme,
+    getThemeSnapshot,
+    getServerThemeSnapshot,
+  );
+  const set = recording ? favicons.recording : favicons.normal;
+
+  if (theme === null) {
+    return (
+      <>
+        <link key={set.light} rel="icon" href={set.light} type="image/png" />
+        <link
+          key={set.dark}
+          rel="icon"
+          href={set.dark}
+          type="image/png"
+          media={darkFaviconMedia}
+        />
+      </>
+    );
+  }
+
+  const href = set[theme];
+  return <link key={href} rel="icon" href={href} type="image/png" />;
 }

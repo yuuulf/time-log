@@ -1,7 +1,7 @@
 import { render, screen, within } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { beforeEach, describe, expect, test, vi } from "vitest";
 import { messages } from "@/lib/messages";
-import { darkFaviconMedia, favicons } from "./favicons";
+import { favicons } from "./favicons";
 import { RunningTaskView } from "./RunningTaskView";
 
 const t = messages.timeEntries;
@@ -146,12 +146,6 @@ test("トップページでは枠が選ばれている表示になり、ほか�
 
 describe("ファビコン", () => {
   beforeEach(() => {
-    document.head.innerHTML = `
-      <link rel="icon" href="${favicons.normal.light}">
-      <link rel="icon" href="${favicons.normal.dark}" media="${darkFaviconMedia}">
-    `;
-  });
-  afterEach(() => {
     document.head.innerHTML = "";
   });
 
