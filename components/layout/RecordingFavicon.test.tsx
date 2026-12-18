@@ -34,7 +34,9 @@ function mockMatchMedia(initialDark: boolean) {
 }
 
 function iconLinks() {
-  return [...document.head.querySelectorAll<HTMLLinkElement>('link[rel="icon"]')];
+  return [
+    ...document.head.querySelectorAll<HTMLLinkElement>('link[rel="icon"]'),
+  ];
 }
 
 function iconSnapshots() {
