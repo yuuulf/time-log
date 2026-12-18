@@ -22,17 +22,8 @@ test("タブのタイトルはアプリ名「TimeLog」だけ", () => {
   expect(metadata.title).toBe("TimeLog");
 });
 
-test("ファビコンはライト・ダークで TimeLog のロゴを出し分ける", () => {
-  expect(metadata.icons).toEqual({
-    icon: [
-      { url: "/icon-light.png", type: "image/png" },
-      {
-        url: "/icon-dark.png",
-        type: "image/png",
-        media: "(prefers-color-scheme: dark)",
-      },
-    ],
-  });
+test("ファビコンはメタデータでは出さず RecordingFavicon に任せる", () => {
+  expect(metadata.icons).toBeUndefined();
 });
 
 test("日本語の文書として、サイドバー付きで表示される", () => {
