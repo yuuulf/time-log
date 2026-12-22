@@ -68,6 +68,7 @@ export const messages = {
       stop: "終了",
       resume: "再開",
       more: "その他の操作",
+      duplicate: "複製",
       delete: "削除",
     },
     errors: {

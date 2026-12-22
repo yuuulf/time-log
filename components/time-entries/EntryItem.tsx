@@ -8,7 +8,7 @@ import {
   useTransition,
   type KeyboardEvent,
 } from "react";
-import { MoreVertical, Play, Trash2 } from "lucide-react";
+import { Copy, MoreVertical, Play, Trash2 } from "lucide-react";
 import { ProjectPicker } from "@/components/projects/ProjectPicker";
 import type { EntryProject } from "@/components/projects/types";
 import { DropdownMenu } from "@/components/ui/DropdownMenu";
@@ -16,6 +16,7 @@ import { IconButton } from "@/components/ui/IconButton";
 import { fieldFocusClassName } from "@/components/ui/fieldStyles";
 import {
   deleteEntryAction,
+  duplicateEntryAction,
   resumeEntryAction,
 } from "@/lib/time-entries/actions";
 import { isComposing } from "@/lib/keyboard";
@@ -43,7 +44,8 @@ export type EntryItemData = {
 /**
  * 記録 1 件の行。タスク名・開始時刻・終了時刻をその場で編集し、値を変えてフォーカスが外れたとき
  * （または Enter）に保存する。Escape でその欄を保存済みの値に戻す。
- * 「その他の操作」のメニューの「削除」は確認してから削除する。終了した記録には再開ボタンを置き、同じタスク名・プロジェクトで記録を始める
+ * 「その他の操作」のメニューには、終了した記録なら「複製」（確認なしでそのまま追加）と「削除」（確認あり）を置く。
+ * 終了した記録には再開ボタンを置き、同じタスク名・プロジェクトで記録を始める
  */
 export function EntryItem({
   entry,
@@ -84,6 +86,8 @@ export function EntryItem({
 
   const [deleteError, setDeleteError] = useState<string>();
   const [deleting, startDeleting] = useTransition();
+  const [duplicateError, setDuplicateError] = useState<string>();
+  const [duplicating, startDuplicating] = useTransition();
   // 再開は記録の id から、元の記録と同じタスク名・プロジェクトで始める
   const [resumeState, resumeAction, resuming] = useActionState(
     () => resumeEntryAction(entry.id),
@@ -124,6 +128,13 @@ export function EntryItem({
     }
   };
 
+  const handleDuplicate = () => {
+    startDuplicating(async () => {
+      const result = await duplicateEntryAction(entry.id);
+      setDuplicateError(result.errors?.form);
+    });
+  };
+
   const handleDelete = () => {
     if (!window.confirm(t.confirmDelete)) return;
     startDeleting(async () => {
@@ -140,7 +151,7 @@ export function EntryItem({
   const fieldErrors = (["projectId", ...FIELDS] as const).flatMap((f) =>
     errors[f] ? [{ field: f, message: errors[f] }] : [],
   );
-  const rowError = errors.form ?? deleteError ?? resumeError;
+  const rowError = errors.form ?? deleteError ?? duplicateError ?? resumeError;
 
   const input = (field: Field, label: string, className: string) => (
     <>
@@ -255,17 +266,26 @@ export function EntryItem({
                   />
                 </form>
               )}
-              {/* 記録の操作は「その他の操作」のメニューにまとめる。項目は今後増やせる */}
+              {/* 記録の操作は「その他の操作」のメニューにまとめる。終了した記録は「複製」を「削除」の上に置く */}
               <DropdownMenu
                 icon={MoreVertical}
                 label={t.actions.more}
-                disabled={deleting}
+                disabled={deleting || duplicating}
                 items={[
+                  ...(!isRunning
+                    ? [
+                        {
+                          label: t.actions.duplicate,
+                          icon: Copy,
+                          onSelect: handleDuplicate,
+                        },
+                      ]
+                    : []),
                   {
                     label: t.actions.delete,
                     icon: Trash2,
                     onSelect: handleDelete,
-                    variant: "danger",
+                    variant: "danger" as const,
                   },
                 ]}
               />

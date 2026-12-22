@@ -5,6 +5,7 @@ import { messages } from "@/lib/messages";
 import {
   createEntryAction,
   deleteEntryAction,
+  duplicateEntryAction,
   resumeEntryAction,
   startEntryAction,
   stopEntryAction,
@@ -488,5 +489,131 @@ describe("追加", () => {
       errors: { projectId: messages.projects.errors.notFound },
     });
     expect(listEntriesOfDay(db, now)).toHaveLength(0);
+  });
+});
+
+describe("複製", () => {
+  async function createFinishedEntry(options?: {
+    taskName?: string;
+    projectId?: string;
+  }) {
+    vi.setSystemTime(new Date("2026-11-18T09:00:00+09:00"));
+    const data: Record<string, string> = {
+      taskName: options?.taskName ?? "資料作成",
+    };
+    if (options?.projectId) data.projectId = options.projectId;
+    await startEntryAction({}, form(data));
+    vi.setSystemTime(new Date("2026-11-18T10:00:00+09:00"));
+    await stopEntryAction();
+    vi.setSystemTime(now);
+    vi.mocked(refresh).mockClear();
+    return listEntriesOfDay(db, now)[0];
+  }
+
+  test("終了した記録と同じ内容で新しい記録を追加し、refresh する", async () => {
+    const entry = await createFinishedEntry();
+
+    const state = await duplicateEntryAction(entry.id);
+
+    expect(state).toEqual({ ok: true });
+    const entries = listEntriesOfDay(db, now);
+    expect(entries).toHaveLength(2);
+    expect(entries[0].id).not.toBe(entry.id);
+    expect(entries[0]).toMatchObject({
+      taskName: "資料作成",
+      startedAt: new Date("2026-11-18T09:00:00+09:00"),
+      endedAt: new Date("2026-11-18T10:00:00+09:00"),
+      project: null,
+    });
+    expect(entries[1]).toMatchObject({
+      id: entry.id,
+      taskName: "資料作成",
+      startedAt: new Date("2026-11-18T09:00:00+09:00"),
+      endedAt: new Date("2026-11-18T10:00:00+09:00"),
+    });
+    expect(refresh).toHaveBeenCalledOnce();
+  });
+
+  test("プロジェクトとアーカイブ済みプロジェクトを引き継いで複製する", async () => {
+    const project = createProject(
+      db,
+      { name: "社内ツール", color: "teal", clientId: null, description: "" },
+      now,
+    );
+    const entry = await createFinishedEntry({
+      projectId: String(project.id),
+    });
+
+    await duplicateEntryAction(entry.id);
+    expect(listEntriesOfDay(db, now)[0].project?.id).toBe(project.id);
+
+    setProjectArchived(db, project.id, now, now);
+    vi.mocked(refresh).mockClear();
+
+    const archivedState = await duplicateEntryAction(entry.id);
+    expect(archivedState).toEqual({ ok: true });
+    const entries = listEntriesOfDay(db, now);
+    expect(entries).toHaveLength(3);
+    expect(entries[0].project?.id).toBe(project.id);
+    expect(entries[0].project?.name).toBe("社内ツール");
+    expect(refresh).toHaveBeenCalledOnce();
+  });
+
+  test("タスク名が空の終了した記録も複製できる", async () => {
+    const entry = await createFinishedEntry({ taskName: "" });
+
+    const state = await duplicateEntryAction(entry.id);
+
+    expect(state).toEqual({ ok: true });
+    const entries = listEntriesOfDay(db, now);
+    expect(entries).toHaveLength(2);
+    expect(entries[0].taskName).toBe("");
+  });
+
+  test("記録中の記録があっても影響せず複製できる", async () => {
+    const entry = await createFinishedEntry();
+    await startEntryAction({}, form({ taskName: "打ち合わせ" }));
+    vi.mocked(refresh).mockClear();
+
+    const state = await duplicateEntryAction(entry.id);
+
+    expect(state).toEqual({ ok: true });
+    expect(getRunningEntry(db)).toMatchObject({
+      taskName: "打ち合わせ",
+      endedAt: null,
+    });
+    const finishedEntries = listEntriesOfDay(db, now).filter(
+      (item) => item.endedAt !== null,
+    );
+    expect(finishedEntries).toHaveLength(2);
+    expect(refresh).toHaveBeenCalledOnce();
+  });
+
+  test("記録中の記録の id を渡すと複製せず notFound を返す", async () => {
+    await startEntryAction({}, form({ taskName: "打ち合わせ" }));
+    const runningEntry = getRunningEntry(db)!;
+    vi.mocked(refresh).mockClear();
+
+    const state = await duplicateEntryAction(runningEntry.id);
+
+    expect(state).toEqual({ errors: { form: errors.notFound } });
+    expect(listEntriesOfDay(db, now)).toHaveLength(1);
+    expect(refresh).not.toHaveBeenCalled();
+  });
+
+  test("不正または存在しない id は notFound を返す", async () => {
+    expect(await duplicateEntryAction(0)).toEqual({
+      errors: { form: errors.notFound },
+    });
+    expect(await duplicateEntryAction(-1)).toEqual({
+      errors: { form: errors.notFound },
+    });
+    expect(await duplicateEntryAction(1.5)).toEqual({
+      errors: { form: errors.notFound },
+    });
+    expect(await duplicateEntryAction(999)).toEqual({
+      errors: { form: errors.notFound },
+    });
+    expect(refresh).not.toHaveBeenCalled();
   });
 });

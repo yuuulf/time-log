@@ -11,6 +11,7 @@ vi.mock("@/lib/time-entries/actions", () => ({
   createEntryAction: vi.fn(),
   updateEntryAction: vi.fn(),
   deleteEntryAction: vi.fn(),
+  duplicateEntryAction: vi.fn(),
   startEntryAction: vi.fn(),
 }));
 

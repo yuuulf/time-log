@@ -103,6 +103,30 @@ export async function resumeEntryAction(id: number): Promise<ActionState> {
   return { ok: true };
 }
 
+/**
+ * 終了した記録を複製する。同じタスク名・プロジェクト（アーカイブしていても）・開始時刻・終了時刻で
+ * 新しい終了済みの記録を追加する。元の記録と記録中の記録は変えない
+ */
+export async function duplicateEntryAction(id: number): Promise<ActionState> {
+  if (!isValidId(id)) return notFound;
+  const db = getDb();
+  const entry = getEntry(db, id);
+  if (!entry || entry.endedAt === null) return notFound;
+
+  createEntry(
+    db,
+    {
+      taskName: entry.taskName,
+      projectId: entry.projectId,
+      startedAt: entry.startedAt,
+      endedAt: entry.endedAt,
+    },
+    new Date(),
+  );
+  refresh();
+  return { ok: true };
+}
+
 /** 終了済みの記録を追加する（タイムラインの入力欄から）。記録中の記録は変えない */
 export async function createEntryAction(
   _prev: ActionState,
