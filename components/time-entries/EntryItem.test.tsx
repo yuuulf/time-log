@@ -6,11 +6,16 @@ import { EntryItem, type EntryItemData } from "./EntryItem";
 vi.mock("@/lib/time-entries/actions", () => ({
   updateEntryAction: vi.fn(),
   deleteEntryAction: vi.fn(),
+  duplicateEntryAction: vi.fn(),
   resumeEntryAction: vi.fn(),
 }));
 
-const { updateEntryAction, deleteEntryAction, resumeEntryAction } =
-  await import("@/lib/time-entries/actions");
+const {
+  updateEntryAction,
+  deleteEntryAction,
+  duplicateEntryAction,
+  resumeEntryAction,
+} = await import("@/lib/time-entries/actions");
 const t = messages.timeEntries;
 const at = (time: string) => new Date(`2026-11-18T${time}+09:00`);
 
@@ -25,6 +30,7 @@ const running: EntryItemData = { ...finished, id: 2, endedAt: null };
 beforeEach(() => {
   vi.mocked(updateEntryAction).mockReset().mockResolvedValue({ ok: true });
   vi.mocked(deleteEntryAction).mockReset().mockResolvedValue({ ok: true });
+  vi.mocked(duplicateEntryAction).mockReset().mockResolvedValue({ ok: true });
   vi.mocked(resumeEntryAction).mockReset().mockResolvedValue({ ok: true });
 });
 
@@ -529,6 +535,63 @@ describe("削除", () => {
     expect((await screen.findByRole("alert")).textContent).toBe(
       t.errors.notFound,
     );
+  });
+});
+
+describe("複製", () => {
+  test("終了した記録のメニューにコピーのアイコンと「複製」が「削除」の上にある", () => {
+    render(<EntryItem entry={finished} />);
+
+    fireEvent.click(screen.getByRole("button", { name: t.actions.more }));
+    const items = screen.getAllByRole("menuitem");
+    expect(items.map((item) => item.textContent)).toEqual([
+      t.actions.duplicate,
+      t.actions.delete,
+    ]);
+    expect(items[0].querySelector("svg.lucide-copy")).not.toBeNull();
+    expect(items[1].querySelector("svg.lucide-trash-2")).not.toBeNull();
+  });
+
+  test("「複製」を選ぶと確認なしで記録の id を渡して複製する", async () => {
+    const confirm = vi.spyOn(window, "confirm");
+    render(<EntryItem entry={finished} />);
+
+    fireEvent.click(screen.getByRole("button", { name: t.actions.more }));
+    fireEvent.click(
+      screen.getByRole("menuitem", { name: t.actions.duplicate }),
+    );
+
+    expect(confirm).not.toHaveBeenCalled();
+    await vi.waitFor(() =>
+      expect(duplicateEntryAction).toHaveBeenCalledExactlyOnceWith(finished.id),
+    );
+  });
+
+  test("複製に失敗したら理由を表示する", async () => {
+    vi.mocked(duplicateEntryAction).mockResolvedValue({
+      errors: { form: t.errors.notFound },
+    });
+    render(<EntryItem entry={finished} />);
+
+    fireEvent.click(screen.getByRole("button", { name: t.actions.more }));
+    fireEvent.click(
+      screen.getByRole("menuitem", { name: t.actions.duplicate }),
+    );
+
+    expect((await screen.findByRole("alert")).textContent).toBe(
+      t.errors.notFound,
+    );
+  });
+
+  test("記録中の記録のメニューには「複製」がなく「削除」だけがある", () => {
+    render(<EntryItem entry={running} />);
+
+    fireEvent.click(screen.getByRole("button", { name: t.actions.more }));
+    const items = screen.getAllByRole("menuitem");
+    expect(items.map((item) => item.textContent)).toEqual([t.actions.delete]);
+    expect(
+      screen.queryByRole("menuitem", { name: t.actions.duplicate }),
+    ).toBeNull();
   });
 });
 
